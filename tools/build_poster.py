@@ -249,31 +249,31 @@ def main():
     canvas = Image.alpha_composite(canvas, ov)
 
     # =========================================================================
-    # 2. ARCHITECTURAL 4-CARD BENTO SHOWCASE — ALL 6 PHOTOS FROM `sample/`!
-    #    - Timeless Ivory Portrait : photo_2026-04-05_01-05-08.jpg (3 smiling cikgu!)
-    #    - Midnight Noir Portrait  : photo_2026-04-05_00-58-15.jpg (cikgu & baby!)
-    #    - Midnight Navy Group 3:2 : photo_2026-04-05_00-58-46.jpg (5 cikgu!)
+    # 2. ARCHITECTURAL 4-CARD BENTO SHOWCASE — ALL 6 LATEST PHOTOS FROM `sample/`!
+    #    - Timeless Ivory Portrait : photo_2026-04-05_00-58-04.jpg (2 cikgu champagne baju Melayu!)
+    #    - Midnight Noir Portrait  : photo_2026-04-05_01-05-08.jpg (3 smiling cikgu burgundy/black!)
+    #    - Midnight Navy Group 3:2 : photo_2026-04-05_00-58-46.jpg (5 cikgu group!)
     #    - Midnight Navy 3-Shot Strip:
     #        Slot 1: photo_2026-04-05_00-58-32.jpg (4 cikgu buffet!)
-    #        Slot 2: photo_2026-04-11_18-55-13.jpg (3 cikgu outdoor table!)
+    #        Slot 2: photo_2026-04-05_00-58-10.jpg (cikgu berucap!)
     #        Slot 3: photo_2026-04-05_00-58-17.jpg (cikgu & child!)
     # =========================================================================
     x0 = 127
     y0 = 446
 
-    img_ivory = render_portrait_keepsake(
-        "timeless-ivory-portrait.webp",
+    img_ivory = render_portrait_keepsake("timeless-ivory-portrait.webp", "photo_2026-04-05_00-58-04.jpg", focus_y=0.14)
+    img_noir = render_portrait_keepsake(
+        "midnight-noir-portrait.webp",
         "photo_2026-04-05_01-05-08.jpg",
         focus_y=0.22,
         pre_crop_norm=(0.24, 0.14, 0.77, 0.78),
     )
-    img_noir = render_portrait_keepsake("midnight-noir-portrait.webp", "photo_2026-04-05_00-58-15.jpg", focus_y=0.46)
     img_group = render_group_keepsake("midnight-navy-group.webp", "photo_2026-04-05_00-58-46.jpg", focus_y=0.22)
     img_strip = render_strip_keepsake(
         "midnight-navy-strip.webp",
         [
             ("photo_2026-04-05_00-58-32.jpg", 0.34),
-            ("photo_2026-04-11_18-55-13.jpg", 0.50),
+            ("photo_2026-04-05_00-58-10.jpg", 0.00),
             ("photo_2026-04-05_00-58-17.jpg", 0.45),
         ],
     )
