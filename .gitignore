@@ -1,0 +1,8 @@
+node_modules/
+dist/
+tools/qa-screenshots/
+tools/generated-raw/
+tools/qa-sample-portrait.jpg
+.DS_Store
+Thumbs.db
+*.log

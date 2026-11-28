@@ -1,0 +1,32 @@
+{
+  "name": "SKSJ Annual Dinner 2026 — Digital Photobooth",
+  "short_name": "SKSJ 2026",
+  "description": "A Night to Remember — Exclusive Digital Photobooth for Annual Dinner SKSJ 2026 at Nipah @ EQ Plaza.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101110",
+  "theme_color": "#101110",
+  "categories": ["photography", "lifestyle", "entertainment"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
