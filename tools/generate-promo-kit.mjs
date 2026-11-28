@@ -77,27 +77,27 @@ async function run() {
       width: ${W}px; height: ${H}px; overflow: hidden;
       background: #101110; color: #F4E8D3; position: relative;
       display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      padding: ${Math.round(H * 0.068)}px ${Math.round(W * 0.08)}px;
+      padding: ${Math.round(H * 0.068)}px ${Math.round(W * 0.08)}px ${Math.round(H * 0.064)}px;
       text-align: center;
     }
     .bg { position: absolute; inset: 0; background: url('${heroBg}') center/cover no-repeat; opacity: 0.42; }
     .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,17,16,0.68) 0%, rgba(16,17,16,0.92) 72%, #101110 100%); }
-    .frame { position: absolute; inset: ${Math.round(W * 0.036)}px; border: ${isA4 ? 3 : 1.5}px solid rgba(217,189,140,0.42); }
+    .frame { position: absolute; inset: ${Math.round(W * 0.032)}px; border: ${isA4 ? 3 : 1.5}px solid rgba(217,189,140,0.42); }
     .z { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column; align-items: center; }
-    .eyebrow { font-family: 'Inter', sans-serif; font-size: ${Math.round(W * 0.019)}px; font-weight: 500; letter-spacing: 0.34em; text-transform: uppercase; color: #D9BD8C; }
-    h1 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: ${Math.round(W * 0.112)}px; line-height: 0.96; margin: ${Math.round(H * 0.018)}px 0; }
+    .eyebrow { font-family: 'Inter', sans-serif; font-size: ${Math.round(W * 0.018)}px; font-weight: 500; letter-spacing: 0.34em; text-transform: uppercase; color: #D9BD8C; }
+    h1 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: ${Math.round(W * 0.104)}px; line-height: 0.96; margin: ${Math.round(H * 0.015)}px 0 ${Math.round(H * 0.012)}px; }
     h1 em { font-style: italic; color: #E8CFA2; }
-    .sub { font-family: 'Inter', sans-serif; font-size: ${Math.round(W * 0.021)}px; letter-spacing: 0.24em; text-transform: uppercase; color: #EFE5D5; margin-top: ${Math.round(H * 0.01)}px; }
-    .quote { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: ${Math.round(W * 0.038)}px; color: #D9BD8C; margin-top: ${Math.round(H * 0.014)}px; }
+    .sub { font-family: 'Inter', sans-serif; font-size: ${Math.round(W * 0.02)}px; letter-spacing: 0.24em; text-transform: uppercase; color: #EFE5D5; margin-top: ${Math.round(H * 0.008)}px; }
+    .quote { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: ${Math.round(W * 0.036)}px; color: #D9BD8C; margin-top: ${Math.round(H * 0.01)}px; }
     .qr-box {
-      background: #F4E8D3; padding: ${Math.round(W * 0.024)}px;
+      background: #F4E8D3; padding: ${Math.round(W * 0.02)}px;
       border: ${isA4 ? 4 : 2}px solid #D9BD8C;
       box-shadow: 0 24px 64px rgba(0,0,0,0.65);
     }
-    .qr-box img { width: ${Math.round(W * 0.42)}px; height: ${Math.round(W * 0.42)}px; display: block; }
-    .scan-cta { font-family: 'Inter', sans-serif; font-size: ${Math.round(W * 0.021)}px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #F4E8D3; margin-top: ${Math.round(H * 0.028)}px; }
-    .venue { font-family: 'Inter', sans-serif; font-size: ${Math.round(W * 0.017)}px; letter-spacing: 0.2em; text-transform: uppercase; color: #A39B8D; margin-top: ${Math.round(H * 0.012)}px; }
-    .url { font-family: 'Inter', sans-serif; font-size: ${Math.round(W * 0.014)}px; letter-spacing: 0.06em; color: rgba(217,189,140,0.75); margin-top: ${Math.round(H * 0.01)}px; word-break: break-all; }
+    .qr-box img { width: ${Math.round(W * 0.38)}px; height: ${Math.round(W * 0.38)}px; display: block; }
+    .scan-cta { font-family: 'Inter', sans-serif; font-size: ${Math.round(W * 0.0195)}px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #F4E8D3; margin-top: ${Math.round(H * 0.022)}px; }
+    .venue { font-family: 'Inter', sans-serif; font-size: ${Math.round(W * 0.0155)}px; letter-spacing: 0.19em; text-transform: uppercase; color: #A39B8D; margin-top: 0; }
+    .url { font-family: 'Inter', sans-serif; font-size: ${Math.round(W * 0.0135)}px; letter-spacing: 0.05em; color: rgba(217,189,140,0.78); margin-top: ${Math.round(H * 0.009)}px; word-break: break-all; }
   </style></head><body>
     <div class="bg"></div><div class="veil"></div><div class="frame"></div>
     <div class="z">
