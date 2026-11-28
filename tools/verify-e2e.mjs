@@ -90,9 +90,10 @@ async function run() {
   const failedRequests = [];
 
   try {
-    // 1. Five Representative Viewports
+    // 1. Six Representative Viewports (including 390x690 simulating real mobile Chrome with URL bar!)
     const viewports = [
-      { label: '360x800', width: 360, height: 800 },
+      { label: '360x660-mobile-chrome', width: 360, height: 660 },
+      { label: '390x690-mobile-chrome', width: 390, height: 690 },
       { label: '390x844', width: 390, height: 844 },
       { label: '430x932', width: 430, height: 932 },
       { label: '768x1024', width: 768, height: 1024 },
@@ -118,10 +119,22 @@ async function run() {
     for (const vp of viewports) {
       await vpPage.setViewportSize({ width: vp.width, height: vp.height });
       await vpPage.waitForTimeout(280);
-      const overflow = await vpPage.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
+      const metrics = await vpPage.evaluate(() => {
+        const footer = document.getElementById('landingFooterCredit')?.getBoundingClientRect();
+        const border = document.querySelector('.landing-frame-border')?.getBoundingClientRect();
+        return {
+          hOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+          footerBottom: footer ? Math.round(footer.bottom) : 0,
+          borderBottom: border ? Math.round(border.bottom) : 0,
+          vh: window.innerHeight,
+        };
+      });
+      assertCheck(`Viewport ${vp.label} no horizontal overflow`, !metrics.hOverflow);
+      assertCheck(
+        `Viewport ${vp.label} footer fits inside gold frame & viewport`,
+        metrics.footerBottom > 0 && metrics.footerBottom <= metrics.borderBottom - 2 && metrics.footerBottom <= metrics.vh,
+        `footer=${metrics.footerBottom}px <= border=${metrics.borderBottom}px (vh=${metrics.vh}px)`
       );
-      assertCheck(`Viewport ${vp.label} no horizontal overflow`, !overflow);
       await vpPage.screenshot({ path: path.join(QA_DIR, `v2-landing-${vp.label}.png`) });
     }
 
@@ -168,12 +181,12 @@ async function run() {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(700);
 
-    // Confirm exactly 2 frames & zero filter UI
+    // Confirm exactly 3 classy frames & zero filter UI
     const stateInit = await page.evaluate(() => ({
       collections: window.__SKSJ_BOOTH__.collections,
       hasFilterBtn: Boolean(document.querySelector('[data-filter-id], #dockFiltersBtn')),
     }));
-    assertCheck('Exactly 2 signature frames configured', stateInit.collections.length === 2, stateInit.collections.join(', '));
+    assertCheck('Exactly 3 signature frames configured', stateInit.collections.length === 3, stateInit.collections.join(', '));
     assertCheck('Filter UI completely removed', !stateInit.hasFilterBtn);
 
     const swRegistered = await page.evaluate(async () => {
@@ -232,6 +245,15 @@ async function run() {
     const pIvory = path.join(FRAMES_QA_DIR, 'v2-timeless-ivory-portrait.jpg');
     await dlIvory.saveAs(pIvory);
     assertCheck('Export Timeless Ivory Portrait JPEG', fs.statSync(pIvory).size > 25000, dlIvory.suggestedFilename());
+
+    // Switch to Midnight Navy on Preview in 1 tap & export
+    await page.click('[data-preview-frame="midnight-navy"]');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(QA_DIR, 'v2-preview-navy-390x844.png') });
+    const [dlNavy] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    const pNavy = path.join(FRAMES_QA_DIR, 'v2-midnight-navy-portrait.jpg');
+    await dlNavy.saveAs(pNavy);
+    assertCheck('Export Midnight Navy Portrait JPEG', fs.statSync(pNavy).size > 25000, dlNavy.suggestedFilename());
 
     // Switch to Group (Wide Landscape) & export
     await page.click('[data-preview-orient="landscape-3-2"]');

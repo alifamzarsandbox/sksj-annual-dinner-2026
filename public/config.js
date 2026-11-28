@@ -26,8 +26,8 @@ window.EVENT_CONFIG = {
   },
 
   photobooth: {
-    // Two curated luxury frame collections
-    availableFrames: ['midnight-noir', 'timeless-ivory'],
+    // Three curated luxury frame collections
+    availableFrames: ['midnight-noir', 'timeless-ivory', 'midnight-navy'],
     // Three effortless formats: Portrait, Group (Landscape), and 3-Shot Photo Strip
     availableLayouts: ['portrait-4-5', 'landscape-3-2', 'photostrip-3'],
     defaultFrame: 'midnight-noir',

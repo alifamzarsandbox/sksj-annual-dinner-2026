@@ -141,13 +141,14 @@
 .frame-pill-large {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.55rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
 }
 
 .frame-pill-large .frame-pill {
   min-height: 46px;
-  font-size: 0.8rem;
+  padding: 0 0.5rem;
+  font-size: 0.78rem;
 }
 
 .orient-pill-large {

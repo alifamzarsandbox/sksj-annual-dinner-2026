@@ -4,7 +4,7 @@
  * Never caches user photographs, POST uploads, or external API calls.
  */
 
-const CACHE_VERSION = 'sksj-photobooth-v3.0.0';
+const CACHE_VERSION = 'sksj-photobooth-v3.1.0';
 
 const CORE_SHELL = [
   './',
@@ -24,6 +24,9 @@ const CORE_SHELL = [
   './assets/frames/timeless-ivory-portrait.webp',
   './assets/frames/timeless-ivory-group.webp',
   './assets/frames/timeless-ivory-strip.webp',
+  './assets/frames/midnight-navy-portrait.webp',
+  './assets/frames/midnight-navy-group.webp',
+  './assets/frames/midnight-navy-strip.webp',
 ];
 
 self.addEventListener('install', (event) => {

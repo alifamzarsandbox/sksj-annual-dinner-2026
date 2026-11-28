@@ -186,6 +186,54 @@ def svg_hibiscus_flower(cx, cy, scale=1.0, rotate_deg=0.0, stroke="#C09446", pet
     return "\n".join(parts)
 
 
+def svg_hibiscus_lineart(cx, cy, scale=1.0, rotate_deg=0.0, stroke="#E4C47A", opacity=0.72):
+    """
+    Delicate open champagne-gold botanical Bunga Raya (Hibiscus) line-art
+    for Deep Royal Midnight Navy (echoing sample.jpg right).
+    """
+    parts = [f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({rotate_deg:.1f}) scale({scale:.3f})" opacity="{opacity:.2f}">']
+    leaf_specs = [
+        (-84, 48, -142, 1.06),
+        (-30, 94, -98, 0.92),
+        (84, -46, 26, 1.0),
+        (58, 74, 52, 0.88),
+        (-88, -24, 166, 0.86),
+    ]
+    for lx, ly, lang, ls in leaf_specs:
+        parts.append(f'  <g transform="translate({lx},{ly}) rotate({lang}) scale({ls})">')
+        parts.append(
+            f'    <path d="M 0 0 C 16 -20, 48 -24, 74 0 C 48 24, 16 20, 0 0 Z" '
+            f'fill="#E4C47A" fill-opacity="0.06" stroke="{stroke}" stroke-width="1.55"/>'
+        )
+        parts.append(f'    <path d="M 4 0 Q 34 -1 68 0" fill="none" stroke="{stroke}" stroke-width="1.15" opacity="0.88"/>')
+        for vx in (18, 34, 50):
+            parts.append(
+                f'    <path d="M {vx} 0 L {vx + 10} -9 M {vx} 0 L {vx + 10} 9" '
+                f'fill="none" stroke="{stroke}" stroke-width="0.85" opacity="0.68"/>'
+            )
+        parts.append("  </g>")
+
+    for i in range(5):
+        ang = i * 72 - 18
+        parts.append(f'  <g transform="rotate({ang})">')
+        parts.append(
+            f'    <path d="M 0 0 C -22 -22, -45 -64, -20 -93 C -6 -108, 6 -108, 20 -93 C 45 -64, 22 -22, 0 0 Z" '
+            f'fill="#E4C47A" fill-opacity="0.05" stroke="{stroke}" stroke-width="1.8"/>'
+        )
+        parts.append(
+            f'    <path d="M 0 -6 Q -2 -44 0 -86 M -3 -18 Q -16 -48 -14 -76 M 3 -18 Q 16 -48 14 -76" '
+            f'fill="none" stroke="{stroke}" stroke-width="0.9" opacity="0.62"/>'
+        )
+        parts.append("  </g>")
+
+    parts.append(f'  <circle cx="0" cy="0" r="10" fill="#E4C47A" fill-opacity="0.16" stroke="{stroke}" stroke-width="1.3"/>')
+    parts.append(f'  <path d="M 0 0 Q 22 -18 52 -32" fill="none" stroke="{stroke}" stroke-width="2.0" stroke-linecap="round"/>')
+    for px, py, pr in [(38, -28, 2.8), (46, -24, 3.0), (52, -33, 3.6), (58, -28, 2.6), (48, -38, 2.6)]:
+        parts.append(f'  <circle cx="{px}" cy="{py}" r="{pr}" fill="#F6DF9F" stroke="{stroke}" stroke-width="0.7"/>')
+    parts.append("</g>")
+    return "\n".join(parts)
+
+
 def svg_laurel_wreath(x, y, scale=1.0, flip_x=False, color="url(#goldTitle)"):
     sx = -scale if flip_x else scale
     parts = [f'<g transform="translate({x:.1f},{y:.1f}) scale({sx:.3f},{scale:.3f})">']
@@ -259,9 +307,9 @@ def svg_silk_ribbons(W, H, theme, layout_key):
         ribbon_h = H * 0.064
 
     y_base = H
-    if theme == "midnight-noir":
+    if theme in ("midnight-noir", "midnight-navy"):
         return f"""
-    <g id="Silk_Waves_Noir" opacity="0.95">
+    <g id="Silk_Waves_Dark" opacity="0.95">
       <path d="M 0 {y_base - ribbon_h * 0.16:.1f}
                C {W * 0.30:.1f} {y_base - ribbon_h * 0.02:.1f}, {W * 0.60:.1f} {y_base - ribbon_h * 1.12:.1f}, {W:.1f} {y_base - ribbon_h * 0.88:.1f}
                L {W:.1f} {y_base:.1f} L 0 {y_base:.1f} Z"
@@ -308,19 +356,24 @@ def build_frame_svg(theme: str, layout_key: str, logo_uri: str, paper_uri: str):
     W, H = cfg["w"], cfg["h"]
     slots = cfg["slots"]
     is_noir = theme == "midnight-noir"
+    is_navy = theme == "midnight-navy"
+    is_dark = is_noir or is_navy
     is_strip = layout_key == "strip"
     is_group = layout_key == "group"
     u = min(W, H) / 1080.0
 
     cutout_path = build_cutout_compound_path(W, H, slots)
 
-    if is_noir:
-        bg_top, bg_mid, bg_bot = "#141517", "#0C0D0F", "#090A0C"
+    if is_dark:
+        if is_navy:
+            bg_top, bg_mid, bg_bot = "#10213D", "#0A172D", "#060F1F"
+        else:
+            bg_top, bg_mid, bg_bot = "#141517", "#0C0D0F", "#090A0C"
         header_txt = "#F6ECD7"
         sub_txt = "#F4E8D0"
         gold_accent = "#E4C275"
         divider_col = "rgba(230, 198, 122, 0.58)"
-        bezel_shadow = "#000000"
+        bezel_shadow = "#02060F" if is_navy else "#000000"
         bezel_shadow_op = "0.52"
         title_grad = (
             '<linearGradient id="goldTitle" x1="0" y1="0" x2="0" y2="1">'
@@ -363,12 +416,12 @@ def build_frame_svg(theme: str, layout_key: str, logo_uri: str, paper_uri: str):
     </linearGradient>
 
     <radialGradient id="warmGlowTop" cx="50%" cy="10%" r="48%">
-      <stop offset="0%" stop-color="{'#D9BD8C' if is_noir else '#FFFDF8'}" stop-opacity="{0.11 if is_noir else 0.55}"/>
+      <stop offset="0%" stop-color="{'#2A4A7F' if is_navy else ('#D9BD8C' if is_noir else '#FFFDF8')}" stop-opacity="{0.26 if is_navy else (0.11 if is_noir else 0.55)}"/>
       <stop offset="100%" stop-color="{bg_mid}" stop-opacity="0"/>
     </radialGradient>
 
     <radialGradient id="warmGlowBot" cx="50%" cy="88%" r="45%">
-      <stop offset="0%" stop-color="{'#D9BD8C' if is_noir else '#E5C68A'}" stop-opacity="{0.13 if is_noir else 0.18}"/>
+      <stop offset="0%" stop-color="{'#D9BD8C' if is_dark else '#E5C68A'}" stop-opacity="{0.13 if is_dark else 0.18}"/>
       <stop offset="100%" stop-color="{bg_bot}" stop-opacity="0"/>
     </radialGradient>
 
@@ -428,7 +481,7 @@ def build_frame_svg(theme: str, layout_key: str, logo_uri: str, paper_uri: str):
   </defs>"""
 
     paper_overlay = ""
-    if not is_noir:
+    if not is_dark:
         paper_overlay = (
             f'<image href="{paper_uri}" x="0" y="0" width="{W}" height="{H}" '
             f'preserveAspectRatio="xMidYMid slice" opacity="0.42"/>'
@@ -453,6 +506,27 @@ def build_frame_svg(theme: str, layout_key: str, logo_uri: str, paper_uri: str):
             motifs = (
                 svg_batik_lattice_cluster(W - 52, 48, 250, cols=6, rows=6, cell=50, opacity=0.40)
                 + svg_batik_lattice_cluster(52, H - 85, 250, cols=6, rows=6, cell=50, opacity=0.38)
+            )
+    elif is_navy:
+        # Echoing sample.jpg right: delicate golden Bunga Raya line-art at top-right & bottom-left + faint geometric watermark
+        if is_strip:
+            motifs = (
+                svg_batik_lattice_cluster(W * 0.5, H - 280, 320, cols=7, rows=5, cell=64, stroke="#4A6FA5", opacity=0.14)
+                + svg_hibiscus_lineart(W - 46, 62, scale=1.08, rotate_deg=-152, opacity=0.78)
+                + svg_hibiscus_lineart(W - 148, 30, scale=0.46, rotate_deg=-110, opacity=0.62)
+                + svg_hibiscus_lineart(54, H - 120, scale=1.02, rotate_deg=28, opacity=0.68)
+            )
+        elif is_group:
+            motifs = (
+                svg_hibiscus_lineart(W - 62, 54, scale=0.98, rotate_deg=-154, opacity=0.78)
+                + svg_hibiscus_lineart(W - 168, 28, scale=0.44, rotate_deg=-112, opacity=0.62)
+                + svg_hibiscus_lineart(64, H - 72, scale=1.02, rotate_deg=24, opacity=0.68)
+            )
+        else:
+            motifs = (
+                svg_hibiscus_lineart(W - 56, 60, scale=1.10, rotate_deg=-152, opacity=0.78)
+                + svg_hibiscus_lineart(W - 164, 30, scale=0.48, rotate_deg=-108, opacity=0.62)
+                + svg_hibiscus_lineart(58, H - 90, scale=1.05, rotate_deg=26, opacity=0.68)
             )
     else:
         if is_strip:
@@ -723,7 +797,7 @@ def main():
     logo_uri = img_to_data_uri(LOGO_PATH, fmt="PNG")
     paper_uri = img_to_data_uri(PAPER_PATH, fmt="JPEG", quality=90)
 
-    for theme in ("midnight-noir", "timeless-ivory"):
+    for theme in ("midnight-noir", "timeless-ivory", "midnight-navy"):
         for lk in ("portrait", "group", "strip"):
             base_name = f"{theme}-{lk}"
             svg_path = ARTCRAFT_DIR / f"{base_name}.svg"
@@ -751,7 +825,7 @@ def main():
             build_qa_composite(frame_rgba, LAYOUTS[lk]["slots"], qa_jpg)
             print(f"[OK] {base_name}: {out_webp.stat().st_size / 1024:.1f} KB (alpha=0 verified)")
 
-    print("All 6 refined ArtCraft VectorCraft masters rebuilt & verified.")
+    print("All 9 ArtCraft VectorCraft masters rebuilt & verified.")
 
 
 if __name__ == "__main__":

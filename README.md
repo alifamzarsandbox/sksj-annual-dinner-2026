@@ -18,10 +18,11 @@ Thoughtfully designed for guests and teachers of all ages — authentic **SKSJ s
 
 ## Curated Experience
 
-### Two Signature ArtCraft Frame Themes (With Official SKSJ Crest)
+### Three Signature ArtCraft Frame Themes (With Official SKSJ Crest)
 Switch effortlessly in a single tap on both the live camera and preview screens:
 1. **Midnight Noir** — Satin obsidian black with Malay geometric gold lattice filigree, official SKSJ school crest header, brushed champagne-gold rounded bezels, laurel-flanked *Annual Dinner SKSJ 2026* typography, and sweeping satin gold silk ribbons.
 2. **Timeless Ivory** — Warm archival ivory cotton satin with hand-drawn golden *Bunga Raya* (Hibiscus) botanical artwork, official SKSJ school crest header, brushed champagne-gold rounded bezels, warm dark espresso serif typography, and sweeping champagne silk ribbons.
+3. **Midnight Navy** — Deep royal midnight navy satin with delicate golden *Bunga Raya* line-art, official SKSJ school crest header, brushed champagne-gold rounded bezels, laurel-flanked *Annual Dinner SKSJ 2026* typography, and sweeping satin gold silk ribbons.
 
 ### Three Essential Formats
 - **Portrait** (`1080 × 1350`) — Ideal for phone keepsakes, WhatsApp, and Instagram.

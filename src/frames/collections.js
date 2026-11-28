@@ -314,6 +314,41 @@ export const FRAME_COLLECTIONS = [
       ctx.restore();
     },
   },
+
+  /* ==========================================================================
+     03 — MIDNIGHT NAVY
+     Deep royal midnight navy satin, fine golden Bunga Raya line-art & silk ribbons
+     ========================================================================== */
+  {
+    id: 'midnight-navy',
+    number: '03',
+    name: 'Midnight Navy',
+    shortName: 'Navy',
+    subtitle: 'Royal Navy & Gold',
+    fileSlug: 'Midnight-Navy',
+    swatchBg: '#0B182E',
+    swatchAccent: '#D9BD8C',
+    drawBackground(ctx, W, H) {
+      ctx.fillStyle = '#0A172D';
+      ctx.fillRect(0, 0, W, H);
+      const grad = ctx.createRadialGradient(
+        W * 0.5,
+        H * 0.3,
+        W * 0.1,
+        W * 0.5,
+        H * 0.5,
+        Math.max(W, H) * 0.85
+      );
+      grad.addColorStop(0, 'rgba(32, 62, 108, 0.36)');
+      grad.addColorStop(1, 'rgba(5, 12, 24, 0.82)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    },
+    drawOverlay(ctx, W, H, slots, event, layout) {
+      // Fallback vector overlay if ArtCraft WebP has not loaded yet
+      FRAME_COLLECTIONS[0].drawOverlay(ctx, W, H, slots, event, layout);
+    },
+  },
 ];
 
 export function getCollection(id) {

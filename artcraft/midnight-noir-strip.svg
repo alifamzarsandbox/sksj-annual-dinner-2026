@@ -687,7 +687,7 @@
   <line x1="200.9" y1="2214.0" x2="171.1" y2="2243.9" stroke-width="0.7" opacity="0.18"/>
 </g>
     
-    <g id="Silk_Waves_Noir" opacity="0.95">
+    <g id="Silk_Waves_Dark" opacity="0.95">
       <path d="M 0 2217.1
                C 228.0 2237.1, 456.0 2079.4, 760.0 2113.8
                L 760.0 2240.0 L 0 2240.0 Z"

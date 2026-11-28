@@ -50,10 +50,13 @@ export function ensureFrameAssets(branding) {
   const pairs = [
     ['midnight-noir', 'portrait-4-5'],
     ['timeless-ivory', 'portrait-4-5'],
+    ['midnight-navy', 'portrait-4-5'],
     ['midnight-noir', 'landscape-3-2'],
     ['timeless-ivory', 'landscape-3-2'],
+    ['midnight-navy', 'landscape-3-2'],
     ['midnight-noir', 'photostrip-3'],
     ['timeless-ivory', 'photostrip-3'],
+    ['midnight-navy', 'photostrip-3'],
   ];
   preloadPromise = Promise.all([
     loadImageSafe(branding?.paperTextureUrl).then((img) => {
@@ -220,7 +223,12 @@ export async function composeFinalCanvas({ collectionId, layoutId, event, brandi
   const slots = layout.getSlots(W, H, collection.id);
 
   // Clean base canvas matte
-  ctx.fillStyle = collection.id === 'timeless-ivory' ? '#F5EBDC' : '#0B0C0E';
+  ctx.fillStyle =
+    collection.id === 'timeless-ivory'
+      ? '#F5EBDC'
+      : collection.id === 'midnight-navy'
+        ? '#0A172D'
+        : '#0B0C0E';
   ctx.fillRect(0, 0, W, H);
 
   if (!artImg) {

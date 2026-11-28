@@ -506,7 +506,7 @@
   <line x1="227.2" y1="1208.9" x2="194.8" y2="1241.2" stroke-width="0.7" opacity="0.21"/>
 </g>
     
-    <g id="Silk_Waves_Noir" opacity="0.95">
+    <g id="Silk_Waves_Dark" opacity="0.95">
       <path d="M 0 1190.0
                C 540.0 1198.8, 1080.0 1130.1, 1800.0 1145.1
                L 1800.0 1200.0 L 0 1200.0 Z"

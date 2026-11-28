@@ -145,6 +145,11 @@
   border: 1.5px solid #7F6846;
 }
 
+.swatch-navy {
+  background: #0F2344;
+  border: 1.5px solid #D9BD8C;
+}
+
 .orient-pill-group {
   display: inline-flex;
   align-items: center;

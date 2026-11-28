@@ -22,7 +22,7 @@ const DEFAULT_CONFIG = {
     filePrefix: 'SKSJ-Annual-Dinner-2026',
   },
   photobooth: {
-    availableFrames: ['midnight-noir', 'timeless-ivory'],
+    availableFrames: ['midnight-noir', 'timeless-ivory', 'midnight-navy'],
     availableLayouts: ['portrait-4-5', 'landscape-3-2', 'photostrip-3'],
     defaultFrame: 'midnight-noir',
     defaultLayout: 'portrait-4-5',
