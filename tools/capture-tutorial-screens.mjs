@@ -1,0 +1,300 @@
+/**
+ * Captures high-resolution (2x Retina) real UI screenshots of the production SKSJ 2026
+ * Digital Photobooth build + exact DOM button bounding boxes for the 30-second video tutorial.
+ *
+ * Injects a warm sample gala portrait into navigator.mediaDevices.getUserMedia via
+ * HTMLCanvasElement.captureStream(30) so the live camera viewfinder looks authentic.
+ */
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+
+const ROOT = process.cwd();
+const DIST_DIR = path.join(ROOT, 'dist');
+const OUT_DIR = path.join(ROOT, 'tools', 'tutorial-assets');
+fs.mkdirSync(OUT_DIR, { recursive: true });
+
+const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const SUBPATH = '/sksj-annual-dinner-2026';
+
+const samplePhotoArg = process.argv[2];
+const samplePhotoPath =
+  samplePhotoArg && fs.existsSync(samplePhotoArg)
+    ? samplePhotoArg
+    : path.join(ROOT, 'tools', 'qa-sample-portrait.jpg');
+
+const MIME_MAP = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+};
+
+function startServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const reqUrl = (req.url || '/').split('?')[0];
+      if (reqUrl === '/__tutorial_sample.img') {
+        const ext = path.extname(samplePhotoPath).toLowerCase();
+        res.writeHead(200, { 'Content-Type': MIME_MAP[ext] || 'image/jpeg' });
+        fs.createReadStream(samplePhotoPath).pipe(res);
+        return;
+      }
+      if (!reqUrl.startsWith(SUBPATH)) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      let rel = reqUrl.slice(SUBPATH.length);
+      if (!rel || rel === '/') rel = '/index.html';
+      const filePath = path.join(DIST_DIR, decodeURIComponent(rel));
+      if (!filePath.startsWith(DIST_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        res.writeHead(404);
+        res.end('404 ' + rel);
+        return;
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME_MAP[ext] || 'application/octet-stream' });
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ server, baseUrl: `http://127.0.0.1:${port}${SUBPATH}/`, origin: `http://127.0.0.1:${port}` });
+    });
+  });
+}
+
+async function rectNorm(page, selector) {
+  return page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      x: (r.left + r.width / 2) / window.innerWidth,
+      y: (r.top + r.height / 2) / window.innerHeight,
+      w: r.width / window.innerWidth,
+      h: r.height / window.innerHeight,
+      left: r.left / window.innerWidth,
+      top: r.top / window.innerHeight,
+    };
+  }, selector);
+}
+
+async function run() {
+  const { server, baseUrl, origin } = await startServer();
+  console.log(`Capturing real UI tutorial assets from ${baseUrl}`);
+  console.log(`Sample photo: ${samplePhotoPath}`);
+
+  const browser = await chromium.launch({
+    executablePath: CHROME_PATH,
+    headless: true,
+    args: ['--autoplay-policy=no-user-gesture-required'],
+  });
+
+  try {
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      acceptDownloads: true,
+    });
+    const page = await ctx.newPage();
+
+    // Inject realistic canvas-driven camera MediaStream showing our gala sample portrait
+    await page.addInitScript((imgUrl) => {
+      let cachedImg = null;
+      const loadImg = () =>
+        new Promise((resolve, reject) => {
+          if (cachedImg && cachedImg.complete) return resolve(cachedImg);
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            cachedImg = img;
+            resolve(img);
+          };
+          img.onerror = reject;
+          img.src = imgUrl;
+        });
+
+      const fakeGetUserMedia = async () => {
+        const img = await loadImg();
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1350;
+        const c = canvas.getContext('2d');
+
+        const draw = () => {
+          const scale = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+          const dw = img.naturalWidth * scale;
+          const dh = img.naturalHeight * scale;
+          const dx = (canvas.width - dw) / 2;
+          const dy = (canvas.height - dh) / 2;
+          c.drawImage(img, dx, dy, dw, dh);
+        };
+        draw();
+        // Keep stream frames alive cleanly
+        const timer = setInterval(draw, 100);
+        const stream = canvas.captureStream(30);
+        const track = stream.getVideoTracks()[0];
+        if (track) {
+          const origStop = track.stop.bind(track);
+          track.stop = () => {
+            clearInterval(timer);
+            origStop();
+          };
+          track.getSettings = () => ({ facingMode: 'environment', width: 1080, height: 1350 });
+        }
+        return stream;
+      };
+
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: {
+          getUserMedia: fakeGetUserMedia,
+          enumerateDevices: async () => [
+            { kind: 'videoinput', deviceId: 'front', label: 'Front Camera' },
+            { kind: 'videoinput', deviceId: 'rear', label: 'Rear Camera' },
+          ],
+        },
+        configurable: true,
+      });
+    }, `${origin}/__tutorial_sample.img`);
+
+    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
+
+    const buttons = {};
+
+    // 1. Landing Screen
+    buttons.enterBoothBtn = await rectNorm(page, '#enterBoothBtn');
+    buttons.enterStripBtn = await rectNorm(page, '#enterStripBtn');
+    buttons.landingGallery = await rectNorm(page, '.landing-gallery-link');
+    await page.screenshot({ path: path.join(OUT_DIR, '01-landing.png') });
+
+    // 2. Studio — Midnight Noir (Portrait)
+    await page.click('#enterBoothBtn');
+    await page.waitForSelector('#screen-studio.active');
+    await page.waitForFunction(() => {
+      const v = document.getElementById('liveVideo');
+      return v && v.videoWidth > 0 && v.readyState >= 2;
+    }, null, { timeout: 8000 });
+    await page.waitForTimeout(600);
+
+    buttons.frameNoir = await rectNorm(page, '[data-frame-choice="midnight-noir"]');
+    buttons.frameIvory = await rectNorm(page, '[data-frame-choice="timeless-ivory"]');
+    buttons.frameNavy = await rectNorm(page, '[data-frame-choice="midnight-navy"]');
+    buttons.orientPortrait = await rectNorm(page, '[data-orient-choice="portrait-4-5"]');
+    buttons.orientGroup = await rectNorm(page, '[data-orient-choice="landscape-3-2"]');
+    buttons.modeStrip = await rectNorm(page, '#modeStripBtn');
+    buttons.shutterBtn = await rectNorm(page, '#shutterBtn');
+    buttons.flipCamBtn = await rectNorm(page, '#flipCamBtn');
+    await page.screenshot({ path: path.join(OUT_DIR, '02-studio-noir.png') });
+
+    // 3. Studio — Timeless Ivory (Portrait)
+    await page.click('[data-frame-choice="timeless-ivory"]');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT_DIR, '03-studio-ivory.png') });
+
+    // 4. Studio — Midnight Navy (Portrait)
+    await page.click('[data-frame-choice="midnight-navy"]');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT_DIR, '04-studio-navy.png') });
+
+    // 5. Studio — Midnight Navy (Group Landscape)
+    await page.click('[data-orient-choice="landscape-3-2"]');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT_DIR, '05-studio-navy-group.png') });
+
+    // Back to Portrait Navy for Countdown 3, 2, 1 screenshots
+    await page.click('[data-orient-choice="portrait-4-5"]');
+    await page.waitForTimeout(350);
+
+    // Show actual countdown UI cleanly for 3, 2, 1
+    for (const n of ['3', '2', '1']) {
+      await page.evaluate((num) => {
+        const ov = document.getElementById('countdownOverlay');
+        const el = document.getElementById('countdownNum');
+        const sub = document.getElementById('countdownSub');
+        ov.classList.remove('hidden');
+        el.textContent = num;
+        sub.textContent = num === '1' ? 'Smile!' : 'Get ready...';
+      }, n);
+      await page.waitForTimeout(120);
+      await page.screenshot({ path: path.join(OUT_DIR, `06-countdown-${n}.png`) });
+    }
+    await page.evaluate(() => {
+      document.getElementById('countdownOverlay').classList.add('hidden');
+    });
+
+    // 6. Preview — Midnight Navy (Clean, no toast)
+    await page.setInputFiles('#galleryFileInput', samplePhotoPath);
+    await page.waitForSelector('#screen-preview.active');
+    await page.waitForTimeout(550);
+    // Ensure toast is hidden for clean preview screenshot
+    await page.evaluate(() => {
+      const t = document.getElementById('appToast');
+      if (t) t.classList.remove('show');
+    });
+    await page.waitForTimeout(200);
+
+    buttons.savePhotoBtn = await rectNorm(page, '#savePhotoBtn');
+    buttons.shareMomentBtn = await rectNorm(page, '#shareMomentBtn');
+    buttons.previewFrameNoir = await rectNorm(page, '[data-preview-frame="midnight-noir"]');
+    buttons.previewFrameIvory = await rectNorm(page, '[data-preview-frame="timeless-ivory"]');
+    buttons.previewFrameNavy = await rectNorm(page, '[data-preview-frame="midnight-navy"]');
+    await page.screenshot({ path: path.join(OUT_DIR, '07-preview-navy.png') });
+
+    // Trigger Save Photo to capture authentic saved toast + actual exported keepsake JPG!
+    const [dlNavy] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    await dlNavy.saveAs(path.join(OUT_DIR, 'keepsake-navy-portrait.jpg'));
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(OUT_DIR, '08-preview-saved.png') });
+
+    // Also export Noir Portrait & Ivory Group & Noir 3-Shot Strip keepsakes for the Outro showcase!
+    await page.click('[data-preview-frame="midnight-noir"]');
+    await page.waitForTimeout(350);
+    const [dlNoir] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    await dlNoir.saveAs(path.join(OUT_DIR, 'keepsake-noir-portrait.jpg'));
+
+    await page.click('[data-preview-frame="timeless-ivory"]');
+    await page.click('[data-preview-orient="landscape-3-2"]');
+    await page.waitForTimeout(350);
+    const [dlIvoryGroup] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    await dlIvoryGroup.saveAs(path.join(OUT_DIR, 'keepsake-ivory-group.jpg'));
+
+    // 3-Shot Strip keepsake (Navy)
+    await page.click('#previewBackBtn');
+    await page.waitForSelector('#screen-studio.active');
+    await page.click('#modeStripBtn');
+    await page.click('[data-frame-choice="midnight-navy"]');
+    await page.waitForTimeout(350);
+    for (let i = 0; i < 3; i++) {
+      await page.setInputFiles('#galleryFileInput', samplePhotoPath);
+      await page.waitForTimeout(380);
+    }
+    await page.waitForSelector('#screen-preview.active', { timeout: 8000 });
+    await page.waitForTimeout(450);
+    const [dlStrip] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    await dlStrip.saveAs(path.join(OUT_DIR, 'keepsake-navy-strip.jpg'));
+
+    fs.writeFileSync(path.join(OUT_DIR, 'buttons.json'), JSON.stringify(buttons, null, 2));
+    console.log('Successfully captured all tutorial screens, keepsakes, and exact button coordinates!');
+    await ctx.close();
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+run().catch((err) => {
+  console.error('CAPTURE FAILED:', err);
+  process.exit(1);
+});

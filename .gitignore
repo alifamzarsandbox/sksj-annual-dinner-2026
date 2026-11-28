@@ -3,6 +3,7 @@ dist/
 tools/qa-screenshots/
 tools/qa-artcraft-preview/
 tools/generated-raw/
+tools/tutorial-assets/
 tools/qa-sample-portrait.jpg
 sample.jpg
 .DS_Store
