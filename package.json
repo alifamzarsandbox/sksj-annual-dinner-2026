@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --port 4173",
-    "test:e2e": "node tools/verify-e2e.mjs"
+    "test:e2e": "node tools/verify-e2e.mjs",
+    "push": "tools\\autopush.cmd"
   },
   "devDependencies": {
     "playwright-core": "^1.51.0",
