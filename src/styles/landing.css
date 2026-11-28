@@ -298,8 +298,17 @@
   animation: fadeSlideIn 860ms 360ms var(--ease-editorial) both;
 }
 
+.landing-footer-credit {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  text-align: center;
+}
+
 .landing-quiet-note {
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--stone);

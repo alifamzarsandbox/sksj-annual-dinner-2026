@@ -47,6 +47,7 @@ export function initPhotoboothApp() {
     landingTimeDress: $('landingTimeDress'),
     landingTagline: $('landingTagline'),
     landingWarmSubline: $('landingWarmSubline'),
+    landingFooterCredit: $('landingFooterCredit'),
     enterBoothBtn: $('enterBoothBtn'),
     enterStripBtn: $('enterStripBtn'),
     landingUploadInput: $('landingUploadInput'),
@@ -95,6 +96,7 @@ export function initPhotoboothApp() {
     savePhotoBtn: $('savePhotoBtn'),
     shareMomentBtn: $('shareMomentBtn'),
     previewRetakeBtn: $('previewRetakeBtn'),
+    previewFooterCredit: $('previewFooterCredit'),
 
     // Optional Drive Memories
     memoriesCard: $('memoriesCard'),
@@ -182,6 +184,10 @@ export function initPhotoboothApp() {
     els.landingTagline.textContent = ev.tagline;
     els.landingWarmSubline.textContent = ev.warmSubline || 'Tonight, we celebrate us.';
     els.previewKeepsakeNote.textContent = ev.keepsakeNote || 'A keepsake from our evening together.';
+    if (ev.footerCredit) {
+      if (els.landingFooterCredit) els.landingFooterCredit.textContent = ev.footerCredit;
+      if (els.previewFooterCredit) els.previewFooterCredit.textContent = ev.footerCredit;
+    }
 
     const gd = CONFIG.googleDrive;
     els.memoriesTitle.textContent = gd.consentTitle;

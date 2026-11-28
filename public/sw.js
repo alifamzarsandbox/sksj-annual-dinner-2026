@@ -4,7 +4,7 @@
  * Never caches user photographs, POST uploads, or external API calls.
  */
 
-const CACHE_VERSION = 'sksj-photobooth-v2.0.0';
+const CACHE_VERSION = 'sksj-photobooth-v2.0.1';
 
 const CORE_SHELL = [
   './',

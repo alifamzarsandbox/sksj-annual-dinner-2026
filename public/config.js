@@ -21,6 +21,7 @@ window.EVENT_CONFIG = {
     time: '6:30 PM – 10:00 PM',
     venue: 'Nipah @ EQ Plaza',
     dressCode: 'Classy Elegant',
+    footerCredit: 'Team BKGK SK Subang Jaya 2026',
     filePrefix: 'SKSJ-Annual-Dinner-2026',
   },
 
