@@ -5,6 +5,7 @@ tools/qa-artcraft-preview/
 tools/generated-raw/
 tools/tutorial-assets/
 tools/qa-sample-portrait.jpg
+sample/
 sample.jpg
 .DS_Store
 Thumbs.db

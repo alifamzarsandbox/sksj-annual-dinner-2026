@@ -401,7 +401,7 @@ def build_qr_scan_screen(qr_img: Image.Image, progress: float) -> Image.Image:
 
     # Subtle dark gradient stripes
     d.rectangle((0, 0, SCR_W, 130), fill=(10, 10, 12))
-    draw_centered_text(d, SCR_W // 2, 74, "KAMERA TELEFON", F_SANS_MICRO, C_GOLD)
+    draw_centered_text(d, SCR_W // 2, 74, "IMBAS QR / KLIK LINK WHATSAPP", F_SANS_MICRO, C_GOLD)
 
     # QR Card in center
     card_s = 368
@@ -444,10 +444,10 @@ def build_qr_scan_screen(qr_img: Image.Image, progress: float) -> Image.Image:
     if detected:
         d.rounded_rectangle((px0, pill_y, px0 + pw, pill_y + ph), radius=43, fill=C_GOLD, outline=C_GOLD_BRIGHT, width=2)
         draw_centered_text(d, cx, pill_y + 30, "Buka SKSJ Photobooth", F_SANS_PILL, (18, 16, 14))
-        draw_centered_text(d, cx, pill_y + 62, "alifamzarsandbox.github.io", F_SANS_MICRO, (48, 38, 24))
+        draw_centered_text(d, cx, pill_y + 62, "Atau klik link di WhatsApp", F_SANS_MICRO, (48, 38, 24))
     else:
         d.rounded_rectangle((px0, pill_y, px0 + pw, pill_y + ph), radius=43, fill=(28, 27, 30), outline=(*C_GOLD, 140), width=2)
-        draw_centered_text(d, cx, pill_y + 43, "Halakan kamera pada Kod QR...", F_SANS_NOTE, C_CREAM)
+        draw_centered_text(d, cx, pill_y + 43, "Imbas QR atau klik link WhatsApp...", F_SANS_NOTE, C_CREAM)
 
     return im
 
@@ -674,20 +674,6 @@ def draw_floating_bokeh(canvas_rgba: Image.Image, t: float) -> Image.Image:
     return Image.alpha_composite(canvas_rgba, ov)
 
 
-def build_ivory_portrait_keepsake() -> Image.Image:
-    """Composites the real teachers gala photo cleanly into the Timeless Ivory Portrait ArtCraft frame."""
-    frame = Image.open(PUBLIC_ASSETS / "frames" / "timeless-ivory-portrait.webp").convert("RGBA")
-    # Reuse the exact cropped photo region from keepsake-navy-portrait.jpg (identical 1080x1350 aperture!)
-    navy_k = Image.open(ASSETS_DIR / "keepsake-navy-portrait.jpg").convert("RGBA")
-    if navy_k.size != frame.size:
-        navy_k = navy_k.resize(frame.size, Image.Resampling.LANCZOS)
-    # Paste full photo base underneath the transparent-aperture Ivory ArtCraft frame
-    out = Image.new("RGBA", frame.size, (248, 243, 232, 255))
-    out.paste(navy_k, (0, 0))
-    out = Image.alpha_composite(out, frame)
-    return out
-
-
 def precompute_fanned_keepsakes() -> Image.Image:
     """Pre-renders all 3 ArtCraft themes (Noir Portrait · Ivory Portrait · Navy 3-Shot Strip) fanned for Outro."""
     layer = Image.new("RGBA", (W, 740), (0, 0, 0, 0))
@@ -713,7 +699,7 @@ def precompute_fanned_keepsakes() -> Image.Image:
     # Left: Midnight Noir Portrait | Center: Timeless Ivory Portrait | Right: Midnight Navy 3-Shot Strip
     c_noir = prep_card(ASSETS_DIR / "keepsake-noir-portrait.jpg", 460, 7.5)
     c_strip = prep_card(ASSETS_DIR / "keepsake-navy-strip.jpg", 535, -7.5)
-    c_ivory = prep_card(build_ivory_portrait_keepsake(), 520, 0.0)
+    c_ivory = prep_card(ASSETS_DIR / "keepsake-ivory-portrait.jpg", 520, 0.0)
 
     def paste_centered(dst: Image.Image, src: Image.Image, cx: int, cy: int):
         dst.alpha_composite(src, (cx - src.width // 2, cy - src.height // 2))
@@ -881,7 +867,7 @@ def main():
             q_tmp.putalpha(q_tmp.split()[3].point(lambda p: int(p * qr_vis)))
             ov.alpha_composite(q_tmp, (W // 2 - q_tmp.width // 2, 858 + int((1.0 - qr_vis) * 24)))
             draw_centered_text(
-                d, W // 2, 1344, "Imbas QR untuk Cuba Sekarang!", F_SANS_OUTRO_TITLE, (*C_CREAM, int(255 * qr_vis))
+                d, W // 2, 1344, "Tekan Link / Imbas QR Sekarang!", F_SANS_OUTRO_TITLE, (*C_CREAM, int(255 * qr_vis))
             )
 
         # Warm Closing Signature
@@ -1018,8 +1004,8 @@ def main():
                     canvas = draw_step_header(
                         canvas,
                         1,
-                        ['Imbas QR & Tekan', '"TAKE A PHOTO"'],
-                        ["Buka terus di pelayar telefon anda", 'Atau pilih "3-Shot Photo Strip" / Galeri'],
+                        ["Imbas QR / Klik Link", "di Copywriting WhatsApp"],
+                        ['Terus buka & tekan "TAKE A PHOTO"', 'Atau pilih "3-Shot Photo Strip" / Galeri'],
                         enter_alpha=hi,
                         y_shift=(1.0 - ease_out_cubic((t - 3.65) / 0.45)) * 20,
                     )

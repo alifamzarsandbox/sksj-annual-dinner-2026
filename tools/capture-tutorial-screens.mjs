@@ -2,8 +2,11 @@
  * Captures high-resolution (2x Retina) real UI screenshots of the production SKSJ 2026
  * Digital Photobooth build + exact DOM button bounding boxes for the 30-second video tutorial.
  *
- * Injects a warm sample gala portrait into navigator.mediaDevices.getUserMedia via
- * HTMLCanvasElement.captureStream(30) so the live camera viewfinder looks authentic.
+ * Uses prepped headroom-safe real photos from `tools/tutorial-assets/prepped/` (derived from `sample/`):
+ *  - portrait-main.jpg  -> Camera portrait live preview, countdown, keepsake, Timeless Ivory center card
+ *  - portrait-alt.jpg   -> Midnight Noir Portrait Outro card
+ *  - group-wide.jpg     -> Studio Group (Wide 3:2) screen & Group keepsake
+ *  - strip-1/2/3.jpg    -> 3 distinct real shots inside the Midnight Navy 3-Shot Photo Strip
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -13,16 +16,18 @@ import { chromium } from 'playwright-core';
 const ROOT = process.cwd();
 const DIST_DIR = path.join(ROOT, 'dist');
 const OUT_DIR = path.join(ROOT, 'tools', 'tutorial-assets');
+const PREPPED_DIR = path.join(OUT_DIR, 'prepped');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const SUBPATH = '/sksj-annual-dinner-2026';
 
-const samplePhotoArg = process.argv[2];
-const samplePhotoPath =
-  samplePhotoArg && fs.existsSync(samplePhotoArg)
-    ? samplePhotoArg
-    : path.join(ROOT, 'tools', 'qa-sample-portrait.jpg');
+const portraitMain = path.join(PREPPED_DIR, 'portrait-main.jpg');
+const portraitAlt = path.join(PREPPED_DIR, 'portrait-alt.jpg');
+const groupWide = path.join(PREPPED_DIR, 'group-wide.jpg');
+const strip1 = path.join(PREPPED_DIR, 'strip-1.jpg');
+const strip2 = path.join(PREPPED_DIR, 'strip-2.jpg');
+const strip3 = path.join(PREPPED_DIR, 'strip-3.jpg');
 
 const MIME_MAP = {
   '.html': 'text/html; charset=utf-8',
@@ -43,10 +48,14 @@ function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const reqUrl = (req.url || '/').split('?')[0];
-      if (reqUrl === '/__tutorial_sample.img') {
-        const ext = path.extname(samplePhotoPath).toLowerCase();
-        res.writeHead(200, { 'Content-Type': MIME_MAP[ext] || 'image/jpeg' });
-        fs.createReadStream(samplePhotoPath).pipe(res);
+      if (reqUrl === '/__cam_portrait.jpg') {
+        res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+        fs.createReadStream(portraitMain).pipe(res);
+        return;
+      }
+      if (reqUrl === '/__cam_group.jpg') {
+        res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+        fs.createReadStream(groupWide).pipe(res);
         return;
       }
       if (!reqUrl.startsWith(SUBPATH)) {
@@ -92,7 +101,6 @@ async function rectNorm(page, selector) {
 async function run() {
   const { server, baseUrl, origin } = await startServer();
   console.log(`Capturing real UI tutorial assets from ${baseUrl}`);
-  console.log(`Sample photo: ${samplePhotoPath}`);
 
   const browser = await chromium.launch({
     executablePath: CHROME_PATH,
@@ -108,30 +116,41 @@ async function run() {
     });
     const page = await ctx.newPage();
 
-    // Inject realistic canvas-driven camera MediaStream showing our gala sample portrait
-    await page.addInitScript((imgUrl) => {
-      let cachedImg = null;
-      const loadImg = () =>
+    // Inject canvas-driven camera MediaStream that can switch between Portrait and Group sample photos!
+    await page.addInitScript(({ portraitUrl, groupUrl }) => {
+      window.__TUTORIAL_CAM_MODE__ = 'portrait';
+      const imgs = {};
+      const loadImg = (key, url) =>
         new Promise((resolve, reject) => {
-          if (cachedImg && cachedImg.complete) return resolve(cachedImg);
+          if (imgs[key] && imgs[key].complete) return resolve(imgs[key]);
           const img = new Image();
           img.crossOrigin = 'anonymous';
           img.onload = () => {
-            cachedImg = img;
+            imgs[key] = img;
             resolve(img);
           };
           img.onerror = reject;
-          img.src = imgUrl;
+          img.src = url;
         });
 
       const fakeGetUserMedia = async () => {
-        const img = await loadImg();
+        await Promise.all([loadImg('portrait', portraitUrl), loadImg('group', groupUrl)]);
         const canvas = document.createElement('canvas');
-        canvas.width = 1080;
-        canvas.height = 1350;
+        canvas.width = 1440;
+        canvas.height = 1200;
         const c = canvas.getContext('2d');
 
         const draw = () => {
+          const mode = window.__TUTORIAL_CAM_MODE__ === 'group' ? 'group' : 'portrait';
+          const img = imgs[mode];
+          if (!img) return;
+          // Match exact target aperture aspect cleanly (Group 1648x776 = 2.123:1, Portrait 948x798 = 1.188:1)
+          const targetW = mode === 'group' ? 2124 : 1188;
+          const targetH = 1000;
+          if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+          }
           const scale = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
           const dw = img.naturalWidth * scale;
           const dh = img.naturalHeight * scale;
@@ -140,8 +159,7 @@ async function run() {
           c.drawImage(img, dx, dy, dw, dh);
         };
         draw();
-        // Keep stream frames alive cleanly
-        const timer = setInterval(draw, 100);
+        const timer = setInterval(draw, 80);
         const stream = canvas.captureStream(30);
         const track = stream.getVideoTracks()[0];
         if (track) {
@@ -150,7 +168,7 @@ async function run() {
             clearInterval(timer);
             origStop();
           };
-          track.getSettings = () => ({ facingMode: 'environment', width: 1080, height: 1350 });
+          track.getSettings = () => ({ facingMode: 'environment', width: 1188, height: 1000 });
         }
         return stream;
       };
@@ -165,7 +183,7 @@ async function run() {
         },
         configurable: true,
       });
-    }, `${origin}/__tutorial_sample.img`);
+    }, { portraitUrl: `${origin}/__cam_portrait.jpg`, groupUrl: `${origin}/__cam_group.jpg` });
 
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
@@ -208,16 +226,21 @@ async function run() {
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(OUT_DIR, '04-studio-navy.png') });
 
-    // 5. Studio — Midnight Navy (Group Landscape)
+    // 5. Studio — Midnight Navy (Group Wide 3:2 using the real 5-cikgu landscape group photo!)
+    await page.evaluate(() => {
+      window.__TUTORIAL_CAM_MODE__ = 'group';
+    });
     await page.click('[data-orient-choice="landscape-3-2"]');
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(550);
     await page.screenshot({ path: path.join(OUT_DIR, '05-studio-navy-group.png') });
 
     // Back to Portrait Navy for Countdown 3, 2, 1 screenshots
+    await page.evaluate(() => {
+      window.__TUTORIAL_CAM_MODE__ = 'portrait';
+    });
     await page.click('[data-orient-choice="portrait-4-5"]');
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(450);
 
-    // Show actual countdown UI cleanly for 3, 2, 1
     for (const n of ['3', '2', '1']) {
       await page.evaluate((num) => {
         const ov = document.getElementById('countdownOverlay');
@@ -234,11 +257,12 @@ async function run() {
       document.getElementById('countdownOverlay').classList.add('hidden');
     });
 
-    // 6. Preview — Midnight Navy (Clean, no toast)
-    await page.setInputFiles('#galleryFileInput', samplePhotoPath);
+    // 6. Preview — Midnight Navy (Portrait Main, clean without toast)
+    await page.setInputFiles('#galleryFileInput', portraitMain);
     await page.waitForSelector('#screen-preview.active');
+    // Explicitly enforce Portrait 4:5 (in case upload auto-switched on landscape-aspect crop)
+    await page.click('[data-preview-orient="portrait-4-5"]');
     await page.waitForTimeout(550);
-    // Ensure toast is hidden for clean preview screenshot
     await page.evaluate(() => {
       const t = document.getElementById('appToast');
       if (t) t.classList.remove('show');
@@ -252,41 +276,47 @@ async function run() {
     buttons.previewFrameNavy = await rectNorm(page, '[data-preview-frame="midnight-navy"]');
     await page.screenshot({ path: path.join(OUT_DIR, '07-preview-navy.png') });
 
-    // Trigger Save Photo to capture authentic saved toast + actual exported keepsake JPG!
+    // Trigger Save Photo to capture authentic saved toast + Midnight Navy Portrait keepsake
     const [dlNavy] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
     await dlNavy.saveAs(path.join(OUT_DIR, 'keepsake-navy-portrait.jpg'));
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(OUT_DIR, '08-preview-saved.png') });
 
-    // Also export Noir Portrait & Ivory Group & Noir 3-Shot Strip keepsakes for the Outro showcase!
-    await page.click('[data-preview-frame="midnight-noir"]');
-    await page.waitForTimeout(350);
+    // Export Timeless Ivory Portrait keepsake (Portrait Main — champagne baju Melayu!)
+    await page.click('[data-preview-frame="timeless-ivory"]');
+    await page.waitForTimeout(380);
+    const [dlIvory] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    await dlIvory.saveAs(path.join(OUT_DIR, 'keepsake-ivory-portrait.jpg'));
+
+    // Export Midnight Noir Portrait keepsake using Portrait Alt (cikgu & child!)
+    await page.click('#previewBackBtn');
+    await page.waitForSelector('#screen-studio.active');
+    await page.click('[data-frame-choice="midnight-noir"]');
+    await page.waitForTimeout(250);
+    await page.setInputFiles('#galleryFileInput', portraitAlt);
+    await page.waitForSelector('#screen-preview.active');
+    await page.click('[data-preview-orient="portrait-4-5"]');
+    await page.waitForTimeout(450);
     const [dlNoir] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
     await dlNoir.saveAs(path.join(OUT_DIR, 'keepsake-noir-portrait.jpg'));
 
-    await page.click('[data-preview-frame="timeless-ivory"]');
-    await page.click('[data-preview-orient="landscape-3-2"]');
-    await page.waitForTimeout(350);
-    const [dlIvoryGroup] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
-    await dlIvoryGroup.saveAs(path.join(OUT_DIR, 'keepsake-ivory-group.jpg'));
-
-    // 3-Shot Strip keepsake (Navy)
+    // Export Midnight Navy 3-Shot Strip using 3 DISTINCT real photos from sample/!
     await page.click('#previewBackBtn');
     await page.waitForSelector('#screen-studio.active');
     await page.click('#modeStripBtn');
     await page.click('[data-frame-choice="midnight-navy"]');
     await page.waitForTimeout(350);
-    for (let i = 0; i < 3; i++) {
-      await page.setInputFiles('#galleryFileInput', samplePhotoPath);
-      await page.waitForTimeout(380);
+    for (const photoFile of [strip1, strip2, strip3]) {
+      await page.setInputFiles('#galleryFileInput', photoFile);
+      await page.waitForTimeout(420);
     }
     await page.waitForSelector('#screen-preview.active', { timeout: 8000 });
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(480);
     const [dlStrip] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
     await dlStrip.saveAs(path.join(OUT_DIR, 'keepsake-navy-strip.jpg'));
 
     fs.writeFileSync(path.join(OUT_DIR, 'buttons.json'), JSON.stringify(buttons, null, 2));
-    console.log('Successfully captured all tutorial screens, keepsakes, and exact button coordinates!');
+    console.log('Successfully captured all real-sample tutorial screens, keepsakes, and button coordinates!');
     await ctx.close();
   } finally {
     await browser.close();
