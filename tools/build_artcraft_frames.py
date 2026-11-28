@@ -586,12 +586,14 @@ def build_frame_svg(theme: str, layout_key: str, logo_uri: str, paper_uri: str):
     layer_bezels = "\n".join(bezel_parts)
 
     # ---- Layer 3: Official SKSJ School Crest Header ----
+    # Portrait & 3-Shot Strip: 3 lines (SEKOLAH / KEBANGSAAN / SUBANG JAYA)
+    # Landscape / Group:       2 lines (SEKOLAH KEBANGSAAN / SUBANG JAYA)
     first_y = slots[0]["y"]
     if is_strip:
         logo_h = 138.0
         logo_w = logo_h * 0.8555
         hdr_cy = first_y * 0.50
-        lockup_w = logo_w + 46 + 245
+        lockup_w = logo_w + 46 + 260
         start_x = (W - lockup_w) / 2.0
         div_x = start_x + logo_w + 22
         txt_x = div_x + 24
@@ -599,37 +601,40 @@ def build_frame_svg(theme: str, layout_key: str, logo_uri: str, paper_uri: str):
   <g id="03_Official_SKSJ_Header">
     <image href="{logo_uri}" x="{start_x:.1f}" y="{hdr_cy - logo_h / 2:.1f}" width="{logo_w:.1f}" height="{logo_h:.1f}"/>
     <line x1="{div_x:.1f}" y1="{hdr_cy - 54:.1f}" x2="{div_x:.1f}" y2="{hdr_cy + 54:.1f}" stroke="{divider_col}" stroke-width="2.0"/>
-    <text x="{txt_x:.1f}" y="{hdr_cy - 10:.1f}" font-family="{SERIF}" font-weight="600" font-size="38" fill="{header_txt}" letter-spacing="3.5">SK</text>
-    <text x="{txt_x:.1f}" y="{hdr_cy + 34:.1f}" font-family="{SERIF}" font-weight="600" font-size="35" fill="{header_txt}" letter-spacing="2.4">SUBANG JAYA</text>
+    <text x="{txt_x:.1f}" y="{hdr_cy - 27:.1f}" font-family="{SERIF}" font-weight="600" font-size="30" fill="{header_txt}" letter-spacing="2.4">SEKOLAH</text>
+    <text x="{txt_x:.1f}" y="{hdr_cy + 10:.1f}" font-family="{SERIF}" font-weight="600" font-size="30" fill="{header_txt}" letter-spacing="2.4">KEBANGSAAN</text>
+    <text x="{txt_x:.1f}" y="{hdr_cy + 47:.1f}" font-family="{SERIF}" font-weight="600" font-size="30" fill="{header_txt}" letter-spacing="2.4">SUBANG JAYA</text>
   </g>"""
     elif is_group:
-        logo_h = 94.0
+        logo_h = 98.0
         logo_w = logo_h * 0.8555
         hdr_cy = first_y * 0.52
-        lockup_w = logo_w + 46 + 388
-        start_x = (W - lockup_w) / 2.0
-        div_x = start_x + logo_w + 22
-        txt_x = div_x + 24
-        layer_header = f"""
-  <g id="03_Official_SKSJ_Header">
-    <image href="{logo_uri}" x="{start_x:.1f}" y="{hdr_cy - logo_h / 2:.1f}" width="{logo_w:.1f}" height="{logo_h:.1f}"/>
-    <line x1="{div_x:.1f}" y1="{hdr_cy - 34:.1f}" x2="{div_x:.1f}" y2="{hdr_cy + 34:.1f}" stroke="{divider_col}" stroke-width="2.0"/>
-    <text x="{txt_x:.1f}" y="{hdr_cy + 12:.1f}" font-family="{SERIF}" font-weight="600" font-size="34" fill="{header_txt}" letter-spacing="3.2">SK SUBANG JAYA</text>
-  </g>"""
-    else:
-        logo_h = 114.0
-        logo_w = logo_h * 0.8555
-        hdr_cy = first_y * 0.52
-        lockup_w = logo_w + 48 + 258
+        lockup_w = logo_w + 48 + 440
         start_x = (W - lockup_w) / 2.0
         div_x = start_x + logo_w + 24
         txt_x = div_x + 24
         layer_header = f"""
   <g id="03_Official_SKSJ_Header">
     <image href="{logo_uri}" x="{start_x:.1f}" y="{hdr_cy - logo_h / 2:.1f}" width="{logo_w:.1f}" height="{logo_h:.1f}"/>
-    <line x1="{div_x:.1f}" y1="{hdr_cy - 44:.1f}" x2="{div_x:.1f}" y2="{hdr_cy + 44:.1f}" stroke="{divider_col}" stroke-width="2.0"/>
-    <text x="{txt_x:.1f}" y="{hdr_cy - 8:.1f}" font-family="{SERIF}" font-weight="600" font-size="34" fill="{header_txt}" letter-spacing="3.5">SK</text>
-    <text x="{txt_x:.1f}" y="{hdr_cy + 32:.1f}" font-family="{SERIF}" font-weight="600" font-size="33" fill="{header_txt}" letter-spacing="2.4">SUBANG JAYA</text>
+    <line x1="{div_x:.1f}" y1="{hdr_cy - 38:.1f}" x2="{div_x:.1f}" y2="{hdr_cy + 38:.1f}" stroke="{divider_col}" stroke-width="2.0"/>
+    <text x="{txt_x:.1f}" y="{hdr_cy - 8:.1f}" font-family="{SERIF}" font-weight="600" font-size="31" fill="{header_txt}" letter-spacing="2.8">SEKOLAH KEBANGSAAN</text>
+    <text x="{txt_x:.1f}" y="{hdr_cy + 30:.1f}" font-family="{SERIF}" font-weight="600" font-size="31" fill="{header_txt}" letter-spacing="2.8">SUBANG JAYA</text>
+  </g>"""
+    else:
+        logo_h = 116.0
+        logo_w = logo_h * 0.8555
+        hdr_cy = first_y * 0.52
+        lockup_w = logo_w + 46 + 240
+        start_x = (W - lockup_w) / 2.0
+        div_x = start_x + logo_w + 23
+        txt_x = div_x + 23
+        layer_header = f"""
+  <g id="03_Official_SKSJ_Header">
+    <image href="{logo_uri}" x="{start_x:.1f}" y="{hdr_cy - logo_h / 2:.1f}" width="{logo_w:.1f}" height="{logo_h:.1f}"/>
+    <line x1="{div_x:.1f}" y1="{hdr_cy - 48:.1f}" x2="{div_x:.1f}" y2="{hdr_cy + 48:.1f}" stroke="{divider_col}" stroke-width="2.0"/>
+    <text x="{txt_x:.1f}" y="{hdr_cy - 24:.1f}" font-family="{SERIF}" font-weight="600" font-size="27" fill="{header_txt}" letter-spacing="2.4">SEKOLAH</text>
+    <text x="{txt_x:.1f}" y="{hdr_cy + 9:.1f}" font-family="{SERIF}" font-weight="600" font-size="27" fill="{header_txt}" letter-spacing="2.4">KEBANGSAAN</text>
+    <text x="{txt_x:.1f}" y="{hdr_cy + 42:.1f}" font-family="{SERIF}" font-weight="600" font-size="27" fill="{header_txt}" letter-spacing="2.4">SUBANG JAYA</text>
   </g>"""
 
     # ---- Layer 4: Grand Editorial Gala Footer (Exact Symmetrical Pipe Spacing & Clean Ribbon Clearance) ----
