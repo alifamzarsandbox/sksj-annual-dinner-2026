@@ -19,7 +19,7 @@ if errorlevel 1 (
   echo Browser akan dibuka untuk log masuk GitHub secara rasmi dan selamat.
   echo Pilih akaun GitHub anda dan sahkan kod di browser.
   echo.
-  gh auth login --hostname github.com --git-protocol https --web
+  gh auth login --hostname github.com --git-protocol https --scopes workflow --web --clipboard
   if errorlevel 1 (
     echo [ERROR] Log masuk GitHub dibatalkan atau gagal.
     pause
