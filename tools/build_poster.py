@@ -1,14 +1,15 @@
 """
 SKSJ Annual Dinner 2026 — High-Resolution Digital Photobooth Poster Builder (1200x1920)
-Features:
-  - Luxury obsidian & champagne-gold editorial gala design with official SKSJ crest
-  - Clean 4-card architectural bento showcase using real photos from `sample/`:
-      1. Timeless Ivory · Portrait (4:5)
-      2. Midnight Noir · Portrait (4:5)
-      3. Midnight Navy · Group Photo (3:2 Wide)
-      4. Midnight Navy · 3-Shot Photo Strip (3 distinct real shots)
-  - Senior-friendly, large-print 4-step Bahasa Melayu instructions card
-  - NO QR code (designed to be shared directly alongside the WhatsApp link copywriting)
+Features ALL 5 real photos from `sample/` across all 3 ArtCraft themes & 3 formats:
+  1. Timeless Ivory · Portrait (4:5)      -> sample/photo_2026-04-05_00-58-04.jpg
+  2. Midnight Noir · Portrait (4:5)       -> sample/photo_2026-04-05_00-58-15.jpg
+  3. Midnight Navy · Group Photo (3:2)    -> sample/photo_2026-04-05_00-58-46.jpg
+  4. Midnight Navy · 3-Shot Strip         ->
+       Slot 1: sample/photo_2026-04-05_00-58-10.jpg
+       Slot 2: sample/photo_2026-04-05_00-58-17.jpg
+       Slot 3: sample/photo_2026-04-05_00-58-04.jpg
+
+Senior-friendly, large-print 4-step Bahasa Melayu instructions card, NO QR code.
 
 Output:
   - promo/sksj-2026-photobooth-poster.jpg  (WhatsApp-optimized crisp high-res JPEG)
@@ -20,7 +21,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS_DIR = ROOT / "tools" / "tutorial-assets"
+SAMPLE_DIR = ROOT / "sample"
 PROMO_DIR = ROOT / "promo"
 PUBLIC_ASSETS = ROOT / "public" / "assets"
 FONTS_DIR = Path(r"C:\Windows\Fonts")
@@ -31,10 +32,8 @@ W, H = 1200, 1920
 C_BG = (11, 11, 13)
 C_GOLD = (216, 184, 132)
 C_GOLD_BRIGHT = (242, 218, 172)
-C_GOLD_SOFT = (182, 150, 102)
 C_CREAM = (247, 241, 232)
 C_SAND = (206, 195, 178)
-C_DARK_CARD = (19, 18, 22)
 
 
 def load_font(filename: str, size: int) -> ImageFont.FreeTypeFont:
@@ -49,7 +48,6 @@ F_SERIF_SUB_I = load_font("palai.ttf", 40)
 F_SERIF_QUOTE_I = load_font("palai.ttf", 34)
 
 F_SANS_MICRO = load_font("segoeuib.ttf", 22)
-F_SANS_EVENT = load_font("segoeuib.ttf", 24)
 F_SANS_SECTION = load_font("segoeuib.ttf", 23)
 F_SANS_BADGE = load_font("segoeuib.ttf", 25)
 F_SANS_TAG = load_font("segoeuib.ttf", 19)
@@ -100,7 +98,7 @@ def build_backdrop() -> Image.Image:
     arr[:, :, 2] += spot1 * 10.0 + spot2 * 8.0
     canvas = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
 
-    # Subtle ambient golden bokeh accents in outer corners
+    # Subtle ambient golden bokeh accents in outer margins
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
     for bx, by, r, a in (
@@ -130,25 +128,63 @@ def build_backdrop() -> Image.Image:
     return Image.alpha_composite(canvas, ov)
 
 
-def render_navy_group_keepsake() -> Image.Image:
-    """Renders exact 1800x1200 Midnight Navy Group (Wide 3:2) keepsake using the 5-cikgu group photo."""
-    frame = Image.open(PUBLIC_ASSETS / "frames" / "midnight-navy-group.webp").convert("RGBA")
-    photo_path = ASSETS_DIR / "prepped" / "group-wide.jpg"
-    if not photo_path.exists():
-        photo_path = ROOT / "sample" / "photo_2026-04-05_00-58-46.jpg"
-    photo = ImageOps.exif_transpose(Image.open(photo_path)).convert("RGB")
+def load_sample_fit(
+    filename: str,
+    target_w: int,
+    target_h: int,
+    focus_y: float = 0.5,
+    focus_x: float = 0.5,
+    pre_crop_norm: tuple[float, float, float, float] | None = None,
+) -> Image.Image:
+    """
+    Loads a photo from `sample/` with EXIF orientation applied, optionally applies a normalized
+    pre-crop (x0, y0, x1, y1), and cover-crops cleanly to (target_w, target_h) anchored at (focus_x, focus_y).
+    """
+    im = ImageOps.exif_transpose(Image.open(SAMPLE_DIR / filename)).convert("RGB")
+    if pre_crop_norm is not None:
+        x0, y0, x1, y1 = pre_crop_norm
+        im = im.crop((int(im.width * x0), int(im.height * y0), int(im.width * x1), int(im.height * y1)))
+    sc = max(target_w / im.width, target_h / im.height)
+    nw, nh = int(round(im.width * sc)), int(round(im.height * sc))
+    im = im.resize((nw, nh), Image.Resampling.LANCZOS)
+    max_ox = max(0, nw - target_w)
+    max_oy = max(0, nh - target_h)
+    ox = int(round(max_ox * focus_x))
+    oy = int(round(max_oy * focus_y))
+    return im.crop((ox, oy, ox + target_w, oy + target_h))
 
-    # Exact aperture from src/frames/layouts.js: { x: 76, y: 154, w: 1648, h: 776, r: 24 }
-    ax, ay, aw, ah = 76, 154, 1648, 776
-    sc = max(aw / photo.width, ah / photo.height)
-    nw, nh = int(round(photo.width * sc)), int(round(photo.height * sc))
-    p_res = photo.resize((nw, nh), Image.Resampling.LANCZOS)
-    ox = (nw - aw) // 2
-    oy = (nh - ah) // 2
-    p_crop = p_res.crop((ox, oy, ox + aw, oy + ah))
 
+def render_portrait_keepsake(
+    frame_webp: str,
+    photo_file: str,
+    focus_y: float = 0.25,
+    pre_crop_norm: tuple[float, float, float, float] | None = None,
+) -> Image.Image:
+    """Renders exact 1080x1350 Portrait keepsake (aperture: x=66, y=192, w=948, h=798)."""
+    frame = Image.open(PUBLIC_ASSETS / "frames" / frame_webp).convert("RGBA")
+    base = Image.new("RGBA", frame.size, (12, 12, 15, 255))
+    photo = load_sample_fit(photo_file, 948, 798, focus_y=focus_y, pre_crop_norm=pre_crop_norm)
+    base.paste(photo, (66, 192))
+    return Image.alpha_composite(base, frame).convert("RGB")
+
+
+def render_group_keepsake(frame_webp: str, photo_file: str, focus_y: float = 0.22) -> Image.Image:
+    """Renders exact 1800x1200 Group (Wide 3:2) keepsake (aperture: x=76, y=154, w=1648, h=776)."""
+    frame = Image.open(PUBLIC_ASSETS / "frames" / frame_webp).convert("RGBA")
     base = Image.new("RGBA", frame.size, (8, 17, 34, 255))
-    base.paste(p_crop, (ax, ay))
+    photo = load_sample_fit(photo_file, 1648, 776, focus_y=focus_y)
+    base.paste(photo, (76, 154))
+    return Image.alpha_composite(base, frame).convert("RGB")
+
+
+def render_strip_keepsake(frame_webp: str, slots: list[tuple[str, float]]) -> Image.Image:
+    """Renders exact 760x2240 3-Shot Strip keepsake (3 slots: x=58, w=644, h=428, y=274/740/1206)."""
+    frame = Image.open(PUBLIC_ASSETS / "frames" / frame_webp).convert("RGBA")
+    base = Image.new("RGBA", frame.size, (8, 17, 34, 255))
+    ys = (274, 740, 1206)
+    for y_slot, (photo_file, focus_y) in zip(ys, slots):
+        photo = load_sample_fit(photo_file, 644, 428, focus_y=focus_y)
+        base.paste(photo, (58, y_slot))
     return Image.alpha_composite(base, frame).convert("RGB")
 
 
@@ -164,17 +200,14 @@ def paste_framed_card(
     """Pastes a keepsake card at (x, y, w, h) with soft drop shadow, thin gold rim, and clean caption below."""
     resized = img.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
 
-    # Soft shadow
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(sh)
     sd.rounded_rectangle((x - 2, y + 10, x + w + 2, y + h + 14), radius=10, fill=(0, 0, 0, 170))
     sh = sh.filter(ImageFilter.GaussianBlur(radius=16))
     canvas = Image.alpha_composite(canvas, sh)
 
-    # Paste card (100% unobstructed artwork!)
     canvas.paste(resized, (x, y))
 
-    # Crisp gold rim + clean centered caption neatly below the card
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
     d.rectangle((x, y, x + w - 1, y + h - 1), outline=(*C_GOLD, 200), width=2)
@@ -192,7 +225,7 @@ def main():
     d = ImageDraw.Draw(ov)
 
     # =========================================================================
-    # 1. HEADER — Official SKSJ Crest & Gala Title (y = 58 .. 395)
+    # 1. HEADER — Official SKSJ Crest & Gala Title (y = 58 .. 420)
     # =========================================================================
     crest = Image.open(PUBLIC_ASSETS / "icons" / "sksj-logo.png").convert("RGBA")
     ch = 114
@@ -205,7 +238,6 @@ def main():
     draw_centered_text(d, W // 2, 330, "Abadikan Kenangan Indah Malam Ini", F_SERIF_SUB_I, (*C_GOLD_BRIGHT, 245))
     draw_diamond_divider(d, W // 2, 376, 260, alpha=210)
 
-    # Section Heading for Results Showcase
     draw_centered_text(
         d,
         W // 2,
@@ -217,22 +249,34 @@ def main():
     canvas = Image.alpha_composite(canvas, ov)
 
     # =========================================================================
-    # 2. ARCHITECTURAL 4-CARD BENTO SHOWCASE (y = 446 .. 1288, ZERO OVERLAP!)
-    #    Left column width = 626px:
-    #      - Top-Left:  Timeless Ivory Portrait (300 x 375)  -> y = 446..821, caption y = 842
-    #      - Top-Right: Midnight Noir Portrait  (300 x 375)  -> y = 446..821, caption y = 842
-    #      - Bottom:    Midnight Navy Group 3:2 (626 x 417)  -> y = 871..1288, caption y = 1309
-    #    Right column width = 286px:
-    #      - Full height: Midnight Navy 3-Shot Strip (286 x 842) -> y = 446..1288, caption y = 1309
-    #    Total width = 626 + 34 + 286 = 946px -> x0 = (1200 - 946) / 2 = 127
+    # 2. ARCHITECTURAL 4-CARD BENTO SHOWCASE — ALL 6 PHOTOS FROM `sample/`!
+    #    - Timeless Ivory Portrait : photo_2026-04-05_01-05-08.jpg (3 smiling cikgu!)
+    #    - Midnight Noir Portrait  : photo_2026-04-05_00-58-15.jpg (cikgu & baby!)
+    #    - Midnight Navy Group 3:2 : photo_2026-04-05_00-58-46.jpg (5 cikgu!)
+    #    - Midnight Navy 3-Shot Strip:
+    #        Slot 1: photo_2026-04-05_00-58-32.jpg (4 cikgu buffet!)
+    #        Slot 2: photo_2026-04-11_18-55-13.jpg (3 cikgu outdoor table!)
+    #        Slot 3: photo_2026-04-05_00-58-17.jpg (cikgu & child!)
     # =========================================================================
     x0 = 127
     y0 = 446
 
-    img_ivory = Image.open(ASSETS_DIR / "keepsake-ivory-portrait.jpg")
-    img_noir = Image.open(ASSETS_DIR / "keepsake-noir-portrait.jpg")
-    img_group = render_navy_group_keepsake()
-    img_strip = Image.open(ASSETS_DIR / "keepsake-navy-strip.jpg")
+    img_ivory = render_portrait_keepsake(
+        "timeless-ivory-portrait.webp",
+        "photo_2026-04-05_01-05-08.jpg",
+        focus_y=0.22,
+        pre_crop_norm=(0.24, 0.14, 0.77, 0.78),
+    )
+    img_noir = render_portrait_keepsake("midnight-noir-portrait.webp", "photo_2026-04-05_00-58-15.jpg", focus_y=0.46)
+    img_group = render_group_keepsake("midnight-navy-group.webp", "photo_2026-04-05_00-58-46.jpg", focus_y=0.22)
+    img_strip = render_strip_keepsake(
+        "midnight-navy-strip.webp",
+        [
+            ("photo_2026-04-05_00-58-32.jpg", 0.34),
+            ("photo_2026-04-11_18-55-13.jpg", 0.50),
+            ("photo_2026-04-05_00-58-17.jpg", 0.45),
+        ],
+    )
 
     canvas = paste_framed_card(canvas, img_ivory, x0, y0, 300, 375, label="Timeless Ivory  ·  Portrait")
     canvas = paste_framed_card(canvas, img_noir, x0 + 326, y0, 300, 375, label="Midnight Noir  ·  Portrait")
@@ -254,7 +298,6 @@ def main():
         width=2,
     )
 
-    # Top title pill centered on top border of instructions box
     pw, ph = 520, 48
     idraw.rounded_rectangle(
         (W // 2 - pw // 2, cy0 - ph // 2, W // 2 + pw // 2, cy0 + ph // 2),
@@ -265,7 +308,6 @@ def main():
     )
     draw_centered_text(idraw, W // 2, cy0, "CARA GUNA  ·  4 LANGKAH MUDAH", F_SANS_BADGE, (18, 16, 14, 255))
 
-    # Subtle interior cross hairlines separating the 4 steps cleanly
     mid_x = W // 2
     mid_y = (cy0 + 34 + cy1 - 12) // 2
     idraw.line((mid_x, cy0 + 44, mid_x, cy1 - 22), fill=(*C_GOLD, 55), width=1)
@@ -303,7 +345,6 @@ def main():
     ]
 
     for num, title, lines, sx, sy in steps:
-        # Gold numbered circle badge
         r = 24
         ncx, ncy = sx + r, sy + r + 4
         idraw.ellipse(
@@ -314,7 +355,6 @@ def main():
         )
         draw_centered_text(idraw, ncx, ncy, num, F_SANS_STEP_NUM, (16, 15, 13, 255))
 
-        # Step title & 2 short crisp description lines
         tx = sx + 64
         idraw.text((tx, sy + 2), title, font=F_SANS_STEP_TITLE, fill=(*C_CREAM, 255))
         for idx, line in enumerate(lines):
