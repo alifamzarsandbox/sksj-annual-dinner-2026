@@ -117,30 +117,38 @@ async function run() {
 
     for (const vp of viewports) {
       await vpPage.setViewportSize({ width: vp.width, height: vp.height });
-      await vpPage.waitForTimeout(350);
-
+      await vpPage.waitForTimeout(280);
       const overflow = await vpPage.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
       );
       assertCheck(`Viewport ${vp.label} no horizontal overflow`, !overflow);
       await vpPage.screenshot({ path: path.join(QA_DIR, `v2-landing-${vp.label}.png`) });
+    }
 
-      await vpPage.click('#enterBoothBtn');
-      await vpPage.waitForSelector('#screen-studio.active');
-      await vpPage.waitForFunction(() => {
+    // Enter Studio once and verify live camera + responsive resizing across all 5 viewports
+    await vpPage.setViewportSize({ width: 390, height: 844 });
+    await vpPage.click('#enterBoothBtn');
+    await vpPage.waitForSelector('#screen-studio.active');
+    await vpPage.waitForFunction(() => {
+      const v = document.getElementById('liveVideo');
+      return v && v.videoWidth > 0 && v.videoHeight > 0 && v.readyState >= 2;
+    }, null, { timeout: 8000 });
+    await vpPage.waitForTimeout(550);
+
+    for (const vp of viewports) {
+      await vpPage.setViewportSize({ width: vp.width, height: vp.height });
+      await vpPage.waitForTimeout(350);
+      const okCam = await vpPage.evaluate(() => {
         const v = document.getElementById('liveVideo');
-        return v && v.videoWidth > 0 && v.videoHeight > 0;
-      }, null, { timeout: 8000 });
-      await vpPage.waitForTimeout(300);
-      assertCheck(`Viewport ${vp.label} live camera active`, true);
-
+        return Boolean(v && v.videoWidth > 0 && v.readyState >= 2);
+      });
+      assertCheck(`Viewport ${vp.label} live camera active`, okCam);
       if (vp.label === '390x844' || vp.label === '1440x900') {
         await vpPage.screenshot({ path: path.join(QA_DIR, `v2-studio-${vp.label}.png`) });
       }
-
-      await vpPage.click('#studioBackBtn');
-      await vpPage.waitForSelector('#screen-landing.active');
     }
+    await vpPage.click('#studioBackBtn');
+    await vpPage.waitForSelector('#screen-landing.active');
     await vpCtx.close();
 
     // 2. Full Functional Flow (2 Frames, 3 Formats, Live Capture, Upload, Strip, Offline)

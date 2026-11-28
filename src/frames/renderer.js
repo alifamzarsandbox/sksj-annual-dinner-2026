@@ -1,14 +1,14 @@
 /**
- * Clean High-Resolution Canvas Compositor & Live Transparent Frame Overlay Engine
- * Preserves natural original photographic quality and authentic smiles with zero filters.
+ * High-Resolution ArtCraft Frame Compositor & Live Transparent Overlay Engine
+ * Uses verified 0-alpha rounded-aperture RGBA WebP overlays exported from ArtCraft VectorCraft,
+ * keeping live viewfinder 60fps and final exported keepsakes razor-sharp.
  */
 
 import { getLayout } from './layouts.js';
 import { getCollection } from './collections.js';
 
-const assetCache = {
-  paper: null,
-};
+const frameImgCache = new Map();
+const paperCache = { paper: null };
 
 function loadImageSafe(url) {
   return new Promise((resolve) => {
@@ -24,14 +24,59 @@ function loadImageSafe(url) {
   });
 }
 
-let assetsPromise = null;
-export function ensureFrameAssets(branding) {
-  if (assetsPromise) return assetsPromise;
-  assetsPromise = loadImageSafe(branding?.paperTextureUrl).then((paper) => {
-    assetCache.paper = paper;
-    return assetCache;
+export function getFrameOverlayUrl(collectionId, layoutId) {
+  const layout = getLayout(layoutId);
+  const col = getCollection(collectionId);
+  return `./assets/frames/${col.id}-${layout.artKey}.webp`;
+}
+
+export async function ensureArtcraftFrame(collectionId, layoutId) {
+  const url = getFrameOverlayUrl(collectionId, layoutId);
+  if (frameImgCache.has(url)) {
+    const existing = frameImgCache.get(url);
+    return existing instanceof Promise ? existing : existing;
+  }
+  const p = loadImageSafe(url).then((img) => {
+    frameImgCache.set(url, img);
+    return img;
   });
-  return assetsPromise;
+  frameImgCache.set(url, p);
+  return p;
+}
+
+let preloadPromise = null;
+export function ensureFrameAssets(branding) {
+  if (preloadPromise) return preloadPromise;
+  const pairs = [
+    ['midnight-noir', 'portrait-4-5'],
+    ['timeless-ivory', 'portrait-4-5'],
+    ['midnight-noir', 'landscape-3-2'],
+    ['timeless-ivory', 'landscape-3-2'],
+    ['midnight-noir', 'photostrip-3'],
+    ['timeless-ivory', 'photostrip-3'],
+  ];
+  preloadPromise = Promise.all([
+    loadImageSafe(branding?.paperTextureUrl).then((img) => {
+      paperCache.paper = img;
+    }),
+    ...pairs.map(([c, l]) => ensureArtcraftFrame(c, l)),
+  ]);
+  return preloadPromise;
+}
+
+export function traceRoundedRect(ctx, x, y, w, h, r = 0) {
+  const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
 }
 
 export function computePhotoDrawRect(boxW, boxH, srcW, srcH, transform = {}) {
@@ -64,8 +109,7 @@ function drawSlotPhoto(ctx, slot, source, transform = {}) {
   const placement = computePhotoDrawRect(slot.w, slot.h, srcW, srcH, transform);
 
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(slot.x, slot.y, slot.w, slot.h);
+  traceRoundedRect(ctx, slot.x, slot.y, slot.w, slot.h, slot.r || 0);
   ctx.clip();
 
   ctx.fillStyle = '#0B0B0B';
@@ -104,43 +148,42 @@ export function renderLiveFrameOverlay(
   ctx.imageSmoothingQuality = 'high';
 
   const slots = layout.getSlots(W, H, collection.id);
+  const url = getFrameOverlayUrl(collectionId, layoutId);
+  const cached = frameImgCache.get(url);
+  const artImg = cached && !(cached instanceof Promise) && cached.complete && cached.naturalWidth ? cached : null;
 
-  // 1. Frame backdrop surface
-  collection.drawBackground(ctx, W, H, assetCache);
-
-  // 2. Render already-captured strip shots directly on the live strip
-  if (layout.category === 'strip' && capturedSlots.length > 0) {
-    slots.forEach((slot, idx) => {
-      const cap = capturedSlots[idx];
-      if (cap && cap.source && idx !== activeSlotIndex) {
-        drawSlotPhoto(ctx, slot, cap.source, cap.transform);
+  if (!artImg) {
+    // Load asynchronously and trigger repaint once ready; draw clean fallback meantime
+    ensureArtcraftFrame(collectionId, layoutId).then((loaded) => {
+      if (loaded) {
+        renderLiveFrameOverlay(canvas, { collectionId, layoutId, event, activeSlotIndex, capturedSlots });
       }
     });
+    collection.drawBackground(ctx, W, H, paperCache);
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    const liveSlot = layout.category === 'strip' ? slots[activeSlotIndex] || slots[0] : slots[0];
+    traceRoundedRect(ctx, liveSlot.x, liveSlot.y, liveSlot.w, liveSlot.h, liveSlot.r || 0);
+    ctx.fill();
+    ctx.restore();
+    collection.drawOverlay(ctx, W, H, slots, event, layout, paperCache);
+    return;
   }
 
-  // 3. Punch genuine transparent aperture for the live camera feed
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.fillStyle = '#000';
-  if (layout.category === 'strip') {
-    const activeSlot = slots[activeSlotIndex] || slots[0];
-    ctx.fillRect(activeSlot.x, activeSlot.y, activeSlot.w, activeSlot.h);
-  } else {
-    for (const s of slots) {
-      ctx.fillRect(s.x, s.y, s.w, s.h);
-    }
-  }
-  ctx.restore();
-
-  // 4. Subtle numbered placeholders for upcoming strip frames
+  // 1. In strip mode, render already-captured shots & calm numbered placeholders for upcoming slots
   if (layout.category === 'strip') {
     slots.forEach((slot, idx) => {
-      if (idx !== activeSlotIndex && !capturedSlots[idx]) {
+      if (idx === activeSlotIndex) return;
+      const cap = capturedSlots[idx];
+      if (cap && cap.source) {
+        drawSlotPhoto(ctx, slot, cap.source, cap.transform);
+      } else {
         ctx.save();
-        ctx.fillStyle = collection.id === 'timeless-ivory' ? 'rgba(30, 28, 25, 0.10)' : 'rgba(12, 13, 12, 0.72)';
-        ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
-        ctx.fillStyle = collection.id === 'timeless-ivory' ? 'rgba(127, 104, 70, 0.7)' : 'rgba(217, 189, 140, 0.6)';
-        ctx.font = `400 ${Math.max(14, Math.round(W * 0.055))}px 'Cormorant Garamond', serif`;
+        traceRoundedRect(ctx, slot.x, slot.y, slot.w, slot.h, slot.r || 0);
+        ctx.fillStyle = collection.id === 'timeless-ivory' ? 'rgba(244, 234, 217, 0.92)' : 'rgba(14, 15, 17, 0.88)';
+        ctx.fill();
+        ctx.fillStyle = collection.id === 'timeless-ivory' ? 'rgba(138, 102, 46, 0.78)' : 'rgba(224, 193, 120, 0.65)';
+        ctx.font = `400 ${Math.max(14, Math.round(W * 0.055))}px 'Cormorant Garamond', Georgia, serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(`Photo ${idx + 1}`, slot.x + slot.w / 2, slot.y + slot.h / 2);
@@ -149,15 +192,18 @@ export function renderLiveFrameOverlay(
     });
   }
 
-  // 5. Crisp borders & event typography
-  collection.drawOverlay(ctx, W, H, slots, event, layout, assetCache);
+  // 2. Composite our crisp ArtCraft VectorCraft transparent RGBA WebP overlay on top!
+  ctx.drawImage(artImg, 0, 0, W, H);
 }
 
 export async function composeFinalCanvas({ collectionId, layoutId, event, branding, shots }) {
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready.catch(() => {});
   }
-  await ensureFrameAssets(branding);
+  const [artImg] = await Promise.all([
+    ensureArtcraftFrame(collectionId, layoutId),
+    ensureFrameAssets(branding),
+  ]);
 
   const layout = getLayout(layoutId);
   const collection = getCollection(collectionId);
@@ -172,18 +218,35 @@ export async function composeFinalCanvas({ collectionId, layoutId, event, brandi
   ctx.imageSmoothingQuality = 'high';
 
   const slots = layout.getSlots(W, H, collection.id);
-  collection.drawBackground(ctx, W, H, assetCache);
 
+  // Clean base canvas matte
+  ctx.fillStyle = collection.id === 'timeless-ivory' ? '#F5EBDC' : '#0B0C0E';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!artImg) {
+    collection.drawBackground(ctx, W, H, paperCache);
+  }
+
+  // Draw user photo(s) strictly clipped inside each rounded aperture
   slots.forEach((slot, idx) => {
     const shot = shots[idx] || shots[0];
     if (shot && shot.source) {
       drawSlotPhoto(ctx, slot, shot.source, shot.transform);
     } else {
+      ctx.save();
+      traceRoundedRect(ctx, slot.x, slot.y, slot.w, slot.h, slot.r || 0);
       ctx.fillStyle = '#141514';
-      ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+      ctx.fill();
+      ctx.restore();
     }
   });
 
-  collection.drawOverlay(ctx, W, H, slots, event, layout, assetCache);
+  // Composite verified ArtCraft VectorCraft master overlay right on top
+  if (artImg) {
+    ctx.drawImage(artImg, 0, 0, W, H);
+  } else {
+    collection.drawOverlay(ctx, W, H, slots, event, layout, paperCache);
+  }
+
   return { canvas, width: W, height: H, collection, layout };
 }

@@ -1,43 +1,53 @@
 /**
- * Three Essential, Effortless Formats — Portrait, Group (Landscape), and 3-Shot Photo Strip
- * Exact pixel geometry shared between live camera overlay and high-resolution Canvas export.
+ * Three Essential Formats — Exact 1:1 Geometry Synchronised with ArtCraft VectorCraft Masters
+ * Portrait (1080x1350), Group Photo (1800x1200), and 3-Shot Photo Strip (760x2240).
  */
+
+function scaleSlots(baseW, baseH, W, H, rawSlots) {
+  const sx = W / baseW;
+  const sy = H / baseH;
+  const sr = Math.min(sx, sy);
+  return rawSlots.map((s) => ({
+    x: s.x * sx,
+    y: s.y * sy,
+    w: s.w * sx,
+    h: s.h * sy,
+    r: s.r * sr,
+  }));
+}
 
 export const FRAME_LAYOUTS = {
   'portrait-4-5': {
     id: 'portrait-4-5',
+    artKey: 'portrait',
     name: 'Portrait',
     shortName: 'Portrait',
     category: 'single',
     slotsCount: 1,
     width: 1080,
     height: 1350,
-    getSlots(W, H, collectionId) {
-      if (collectionId === 'timeless-ivory') {
-        return [{ x: W * 0.082, y: H * 0.082, w: W * 0.836, h: H * 0.728 }];
-      }
-      return [{ x: W * 0.068, y: H * 0.082, w: W * 0.864, h: H * 0.742 }];
+    getSlots(W, H) {
+      return scaleSlots(1080, 1350, W, H, [{ x: 66, y: 192, w: 948, h: 798, r: 26 }]);
     },
   },
 
   'landscape-3-2': {
     id: 'landscape-3-2',
+    artKey: 'group',
     name: 'Group Photo',
     shortName: 'Group',
     category: 'single',
     slotsCount: 1,
     width: 1800,
     height: 1200,
-    getSlots(W, H, collectionId) {
-      if (collectionId === 'timeless-ivory') {
-        return [{ x: W * 0.06, y: H * 0.075, w: W * 0.88, h: H * 0.725 }];
-      }
-      return [{ x: W * 0.052, y: H * 0.074, w: W * 0.896, h: H * 0.742 }];
+    getSlots(W, H) {
+      return scaleSlots(1800, 1200, W, H, [{ x: 76, y: 154, w: 1648, h: 776, r: 24 }]);
     },
   },
 
   'photostrip-3': {
     id: 'photostrip-3',
+    artKey: 'strip',
     name: '3-Shot Photo Strip',
     shortName: 'Photo Strip',
     category: 'strip',
@@ -45,19 +55,11 @@ export const FRAME_LAYOUTS = {
     width: 760,
     height: 2240,
     getSlots(W, H) {
-      const padX = W * 0.085;
-      const top = H * 0.064;
-      const footerH = H * 0.145;
-      const gap = H * 0.02;
-      const slotW = W - padX * 2;
-      const availH = H - top - footerH - gap * 2;
-      const slotH = availH / 3;
-      return [0, 1, 2].map((i) => ({
-        x: padX,
-        y: top + i * (slotH + gap),
-        w: slotW,
-        h: slotH,
-      }));
+      return scaleSlots(760, 2240, W, H, [
+        { x: 58, y: 274, w: 644, h: 428, r: 24 },
+        { x: 58, y: 740, w: 644, h: 428, r: 24 },
+        { x: 58, y: 1206, w: 644, h: 428, r: 24 },
+      ]);
     },
   },
 };

@@ -45,7 +45,9 @@ export class CameraController {
     this.stream = null;
     this.isActive = false;
     if (this.videoEl) {
+      this.videoEl.pause?.();
       this.videoEl.srcObject = null;
+      this.videoEl.load?.();
     }
   }
 

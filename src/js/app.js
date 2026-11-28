@@ -294,6 +294,7 @@ export function initPhotoboothApp() {
       top: `${slot.y}px`,
       width: `${slot.w}px`,
       height: `${slot.h}px`,
+      borderRadius: `${slot.r || 0}px`,
     });
 
     layoutLiveVideo();

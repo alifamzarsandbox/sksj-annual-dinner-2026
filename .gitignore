@@ -1,8 +1,10 @@
 node_modules/
 dist/
 tools/qa-screenshots/
+tools/qa-artcraft-preview/
 tools/generated-raw/
 tools/qa-sample-portrait.jpg
+sample.jpg
 .DS_Store
 Thumbs.db
 *.log

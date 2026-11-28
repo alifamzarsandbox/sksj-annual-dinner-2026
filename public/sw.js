@@ -1,10 +1,10 @@
 /**
- * Service Worker — SKSJ Annual Dinner 2026 Digital Photobooth (v2.0.0)
- * Lightweight offline application shell with GitHub Pages subpath safety.
+ * Service Worker — SKSJ Annual Dinner 2026 Digital Photobooth (v3.0.0)
+ * Precaches application shell, school crest, and all 6 ArtCraft VectorCraft WebP frames.
  * Never caches user photographs, POST uploads, or external API calls.
  */
 
-const CACHE_VERSION = 'sksj-photobooth-v2.0.1';
+const CACHE_VERSION = 'sksj-photobooth-v3.0.0';
 
 const CORE_SHELL = [
   './',
@@ -13,10 +13,17 @@ const CORE_SHELL = [
   './manifest.webmanifest',
   './assets/textures/hero-editorial.webp',
   './assets/textures/paper-ivory-texture.webp',
+  './assets/icons/sksj-logo.png',
   './assets/icons/favicon-32.png',
   './assets/icons/apple-touch-icon.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
+  './assets/frames/midnight-noir-portrait.webp',
+  './assets/frames/midnight-noir-group.webp',
+  './assets/frames/midnight-noir-strip.webp',
+  './assets/frames/timeless-ivory-portrait.webp',
+  './assets/frames/timeless-ivory-group.webp',
+  './assets/frames/timeless-ivory-strip.webp',
 ];
 
 self.addEventListener('install', (event) => {

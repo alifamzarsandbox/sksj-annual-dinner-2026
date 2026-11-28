@@ -139,9 +139,20 @@
   width: 100%;
 }
 
+.landing-crest-wrap {
+  margin-bottom: 0.85rem;
+  animation: fadeSlideIn 680ms 40ms var(--ease-editorial) both;
+}
+
+.landing-crest-img {
+  width: clamp(62px, 14vw, 80px);
+  height: auto;
+  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.55));
+}
+
 .landing-eyebrow {
-  margin-bottom: 0.9rem;
-  font-size: 0.75rem;
+  margin-bottom: 0.8rem;
+  font-size: 0.74rem;
   animation: fadeSlideIn 700ms 80ms var(--ease-editorial) both;
 }
 
