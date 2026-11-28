@@ -1,10 +1,10 @@
 /**
- * Service Worker — SKSJ Annual Dinner 2026 Digital Photobooth
- * Versioned offline application shell cache with GitHub Pages subpath safety.
+ * Service Worker — SKSJ Annual Dinner 2026 Digital Photobooth (v2.0.0)
+ * Lightweight offline application shell with GitHub Pages subpath safety.
  * Never caches user photographs, POST uploads, or external API calls.
  */
 
-const CACHE_VERSION = 'sksj-photobooth-v1.0.0';
+const CACHE_VERSION = 'sksj-photobooth-v2.0.0';
 
 const CORE_SHELL = [
   './',
@@ -13,8 +13,6 @@ const CORE_SHELL = [
   './manifest.webmanifest',
   './assets/textures/hero-editorial.webp',
   './assets/textures/paper-ivory-texture.webp',
-  './assets/textures/golden-hour-glow.webp',
-  './assets/ornaments/ornament-deco-corner.png',
   './assets/icons/favicon-32.png',
   './assets/icons/apple-touch-icon.png',
   './assets/icons/icon-192.png',
@@ -54,10 +52,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Only cache same-origin static application assets; skip external endpoints & Drive scripts
   if (url.origin !== self.location.origin) return;
 
-  // Navigation requests: network-first so admin updates land cleanly, falling back to cached shell offline
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -73,7 +69,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // config.js: network-first so event coordinator edits take effect immediately when online
   if (url.pathname.endsWith('/config.js')) {
     event.respondWith(
       fetch(req)
@@ -89,7 +84,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static app bundles, local WOFF2 fonts, icons, textures: cache-first with background refresh
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)

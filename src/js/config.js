@@ -1,7 +1,6 @@
 /**
  * Merges external runtime window.EVENT_CONFIG (public/config.js)
- * with rock-solid application defaults so the photobooth always works
- * cleanly even if an administrator customises or omits keys.
+ * with clean application defaults.
  */
 const DEFAULT_CONFIG = {
   event: {
@@ -12,13 +11,8 @@ const DEFAULT_CONFIG = {
     galaLabel: 'THE ANNUAL GALA',
     headline: 'A Night to Remember',
     tagline: 'Good company. Beautiful memories.',
-    supportingLines: [
-      'An evening worth remembering.',
-      'Elegance in every moment.',
-      'The people. The moments. The memories.',
-      'Tonight, we celebrate us.',
-      'Make tonight timeless.',
-    ],
+    warmSubline: 'Tonight, we celebrate us.',
+    keepsakeNote: 'A keepsake from our evening together.',
     date: '29 November 2026',
     fullDate: 'Sunday, 29 November 2026',
     time: '6:30 PM – 10:00 PM',
@@ -27,31 +21,13 @@ const DEFAULT_CONFIG = {
     filePrefix: 'SKSJ-Annual-Dinner-2026',
   },
   photobooth: {
-    availableFrames: [
-      'midnight-noir',
-      'timeless-ivory',
-      'emerald-society',
-      'royal-bordeaux',
-      'the-editorial',
-      'golden-hour',
-    ],
-    availableLayouts: [
-      'portrait-4-5',
-      'story-9-16',
-      'square-1-1',
-      'landscape-3-2',
-      'polaroid',
-      'photostrip-3',
-      'photostrip-4',
-    ],
+    availableFrames: ['midnight-noir', 'timeless-ivory'],
+    availableLayouts: ['portrait-4-5', 'landscape-3-2', 'photostrip-3'],
     defaultFrame: 'midnight-noir',
     defaultLayout: 'portrait-4-5',
     defaultCountdown: 3,
     photostripGapSeconds: 3,
-    photoQuality: 0.93,
-    defaultExportFormat: 'image/jpeg',
-    allowHighResMode: true,
-    enableShutterSound: false,
+    photoQuality: 0.94,
     enableHaptics: true,
   },
   googleDrive: {
@@ -69,8 +45,6 @@ const DEFAULT_CONFIG = {
   branding: {
     heroBackdropUrl: './assets/textures/hero-editorial.webp',
     paperTextureUrl: './assets/textures/paper-ivory-texture.webp',
-    decoCornerUrl: './assets/ornaments/ornament-deco-corner.png',
-    goldenGlowUrl: './assets/textures/golden-hour-glow.webp',
   },
 };
 

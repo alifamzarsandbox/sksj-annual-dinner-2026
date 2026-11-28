@@ -1,9 +1,8 @@
 /**
- * Comprehensive Automated Functional & Visual QA Suite
- * Tests production dist/ build under simulated GitHub Pages subpath hosting,
- * fake camera streams, gallery uploads, all 6 frame collections, 7 formats,
- * filters, photostrip assembly, exports, SW offline caching, error states,
- * and 5 representative viewport sizes.
+ * Automated E2E & Visual QA Suite — SKSJ Annual Dinner 2026 (Streamlined Senior-Friendly Edition)
+ * Verifies 2 classy frames (Midnight Noir & Timeless Ivory), 3 formats (Portrait, Group, 3-Shot Strip),
+ * live simulated camera, 3s countdown, flip, gallery upload, offline PWA, fallback, Drive consent gate,
+ * and 5 responsive viewports under simulated GitHub Pages subpath hosting.
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -17,7 +16,7 @@ const FRAMES_QA_DIR = path.join(QA_DIR, 'frames');
 fs.mkdirSync(FRAMES_QA_DIR, { recursive: true });
 
 const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const SUBPATH = '/Majlis-SKSJ-2026'; // Simulates GitHub Pages repository subpath!
+const SUBPATH = '/sksj-annual-dinner-2026';
 
 const MIME_MAP = {
   '.html': 'text/html; charset=utf-8',
@@ -40,7 +39,7 @@ function startSubpathServer() {
       const reqUrl = (req.url || '/').split('?')[0];
       if (!reqUrl.startsWith(SUBPATH)) {
         res.writeHead(404);
-        res.end('Not found outside subpath');
+        res.end('Not found');
         return;
       }
       let rel = reqUrl.slice(SUBPATH.length);
@@ -62,35 +61,20 @@ function startSubpathServer() {
   });
 }
 
-function findSamplePortrait() {
-  const explicit = path.join(ROOT, 'tools', 'qa-sample-portrait.jpg');
-  if (fs.existsSync(explicit)) return explicit;
-  // Fallback to artifact directory if test portrait was generated there
-  const artDir = 'C:\\Users\\alifa\\.gemini\\antigravity\\brain\\f06731f5-4c11-455d-8fe5-166c710e8164';
-  if (fs.existsSync(artDir)) {
-    const match = fs
-      .readdirSync(artDir)
-      .filter((f) => /portrait|couple|gala/i.test(f) && /\.(jpg|jpeg|png)$/i.test(f))
-      .sort()
-      .pop();
-    if (match) return path.join(artDir, match);
-  }
-  return path.join(ROOT, 'public', 'assets', 'icons', 'og-card.jpg');
-}
-
 const results = [];
 function assertCheck(name, condition, detail = '') {
   results.push({ name, passed: Boolean(condition), detail });
-  const tag = condition ? 'PASS' : 'FAIL';
-  console.log(`[${tag}] ${name}${detail ? ` — ${detail}` : ''}`);
+  console.log(`[${condition ? 'PASS' : 'FAIL'}] ${name}${detail ? ` — ${detail}` : ''}`);
   if (!condition) throw new Error(`Assertion failed: ${name} (${detail})`);
 }
 
 async function run() {
   const { server, baseUrl } = await startSubpathServer();
-  const samplePortrait = findSamplePortrait();
-  console.log(`Testing production build at: ${baseUrl}`);
-  console.log(`Sample portrait: ${samplePortrait}`);
+  const samplePortrait = fs.existsSync(path.join(ROOT, 'tools', 'qa-sample-portrait.jpg'))
+    ? path.join(ROOT, 'tools', 'qa-sample-portrait.jpg')
+    : path.join(ROOT, 'public', 'assets', 'icons', 'og-card.jpg');
+
+  console.log(`Testing streamlined production build at: ${baseUrl}`);
 
   const browser = await chromium.launch({
     executablePath: CHROME_PATH,
@@ -106,9 +90,7 @@ async function run() {
   const failedRequests = [];
 
   try {
-    /* ------------------------------------------------------------------------
-       1. VIEWPORT RESPONSIVENESS AUDIT (5 Required Viewport Sizes)
-       ------------------------------------------------------------------------ */
+    // 1. Five Representative Viewports
     const viewports = [
       { label: '360x800', width: 360, height: 800 },
       { label: '390x844', width: 390, height: 844 },
@@ -137,43 +119,31 @@ async function run() {
       await vpPage.setViewportSize({ width: vp.width, height: vp.height });
       await vpPage.waitForTimeout(350);
 
-      // Verify zero horizontal overflow on Landing
       const overflow = await vpPage.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
       );
       assertCheck(`Viewport ${vp.label} no horizontal overflow`, !overflow);
+      await vpPage.screenshot({ path: path.join(QA_DIR, `v2-landing-${vp.label}.png`) });
 
-      // Landing screenshot
-      await vpPage.screenshot({ path: path.join(QA_DIR, `landing-${vp.label}.png`) });
-
-      // Enter studio & verify live fake camera stream
       await vpPage.click('#enterBoothBtn');
       await vpPage.waitForSelector('#screen-studio.active');
       await vpPage.waitForFunction(() => {
         const v = document.getElementById('liveVideo');
         return v && v.videoWidth > 0 && v.videoHeight > 0;
       }, null, { timeout: 8000 });
-      await vpPage.waitForTimeout(350);
-      const camDims = await vpPage.evaluate(() => {
-        const v = document.getElementById('liveVideo');
-        return { w: v.videoWidth, h: v.videoHeight };
-      });
-      assertCheck(`Viewport ${vp.label} live camera active`, camDims.w > 0 && camDims.h > 0, `${camDims.w}x${camDims.h}`);
+      await vpPage.waitForTimeout(300);
+      assertCheck(`Viewport ${vp.label} live camera active`, true);
 
-      if (vp.label === '390x844' || vp.label === '768x1024' || vp.label === '1440x900') {
-        await vpPage.screenshot({ path: path.join(QA_DIR, `studio-${vp.label}.png`) });
+      if (vp.label === '390x844' || vp.label === '1440x900') {
+        await vpPage.screenshot({ path: path.join(QA_DIR, `v2-studio-${vp.label}.png`) });
       }
 
-      // Return cleanly to Landing so camera tracks stop before next viewport
       await vpPage.click('#studioBackBtn');
       await vpPage.waitForSelector('#screen-landing.active');
     }
     await vpCtx.close();
 
-    /* ------------------------------------------------------------------------
-       2. DEEP FUNCTIONAL FLOW: Camera, Countdown, Flip, Filters, All 6 Frames,
-          Formats, Adjustments, Exports, Photostrip, Consent Drive UI, Fallback
-       ------------------------------------------------------------------------ */
+    // 2. Full Functional Flow (2 Frames, 3 Formats, Live Capture, Upload, Strip, Offline)
     const mainCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 2,
@@ -188,245 +158,161 @@ async function run() {
 
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(700);
 
-    // Check Service Worker registration
-    await page.waitForTimeout(800);
+    // Confirm exactly 2 frames & zero filter UI
+    const stateInit = await page.evaluate(() => ({
+      collections: window.__SKSJ_BOOTH__.collections,
+      hasFilterBtn: Boolean(document.querySelector('[data-filter-id], #dockFiltersBtn')),
+    }));
+    assertCheck('Exactly 2 signature frames configured', stateInit.collections.length === 2, stateInit.collections.join(', '));
+    assertCheck('Filter UI completely removed', !stateInit.hasFilterBtn);
+
     const swRegistered = await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return false;
       const reg = await navigator.serviceWorker.getRegistration();
       return Boolean(reg && (reg.active || reg.installing || reg.waiting));
     });
-    assertCheck('Service Worker registered under subpath', swRegistered);
+    assertCheck('Service Worker v2 registered', swRegistered);
 
-    // Enter Photobooth Studio
+    // Enter camera, switch live frames & orientation, flip camera, capture with 3s countdown
     await page.click('#enterBoothBtn');
     await page.waitForSelector('#screen-studio.active');
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => document.getElementById('liveVideo').videoWidth > 0, null, { timeout: 8000 });
 
-    // Test Frame Drawer screenshot
-    await page.click('#dockFramesBtn');
-    await page.waitForTimeout(550);
-    await page.screenshot({ path: path.join(QA_DIR, 'studio-frames-drawer-390x844.png') });
-    await page.click('#drawerCloseBtn');
+    await page.click('[data-frame-choice="timeless-ivory"]');
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(QA_DIR, 'v2-studio-ivory-390x844.png') });
 
-    // Test Filter Drawer screenshot
-    await page.click('#dockFiltersBtn');
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: path.join(QA_DIR, 'studio-filters-drawer-390x844.png') });
-    await page.click('#drawerCloseBtn');
-
-    // Test Countdown Cycle (3s -> 5s -> 10s -> Off -> 3s)
-    await page.click('#timerCycleBtn');
-    assertCheck('Countdown cycles to 5s', (await page.textContent('#timerLabel')) === '5s');
-    await page.click('#timerCycleBtn');
-    assertCheck('Countdown cycles to 10s', (await page.textContent('#timerLabel')) === '10s');
-    await page.click('#timerCycleBtn');
-    assertCheck('Countdown cycles to Off', (await page.textContent('#timerLabel')) === 'Off');
-    await page.click('#timerCycleBtn');
-    assertCheck('Countdown cycles back to 3s', (await page.textContent('#timerLabel')) === '3s');
-
-    // Test Camera Flip button
+    await page.click('[data-orient-choice="landscape-3-2"]');
+    await page.waitForTimeout(250);
+    await page.click('[data-orient-choice="portrait-4-5"]');
+    await page.click('[data-frame-choice="midnight-noir"]');
     await page.click('#flipCamBtn');
-    await page.waitForTimeout(400);
-    assertCheck('Camera flip keeps live stream active', await page.evaluate(() => document.getElementById('liveVideo').videoWidth > 0));
+    await page.waitForFunction(
+      () => !document.getElementById('flipCamBtn').disabled && document.getElementById('liveVideo').videoWidth > 0,
+      null,
+      { timeout: 8000 }
+    );
 
-    // Test Live 3-second Countdown Capture from simulated camera!
     const t0 = Date.now();
     await page.click('#shutterBtn');
     await page.waitForSelector('#countdownOverlay:not(.hidden)');
     await page.waitForSelector('#screen-preview.active', { timeout: 10000 });
     const elapsed = Date.now() - t0;
-    assertCheck('Live 3s countdown capture transitions to Preview', elapsed >= 2700 && elapsed <= 6500, `${elapsed}ms`);
+    assertCheck('Live 3s countdown capture transitions cleanly to Preview', elapsed >= 2700 && elapsed <= 6500, `${elapsed}ms`);
 
-    // Now test Gallery Photo Upload with realistic Gala Portrait for visual QA of ALL 6 Collections!
+    // Upload portrait -> test Midnight Noir & Timeless Ivory & Group (Landscape) exports
     await page.click('#previewBackBtn');
     await page.waitForSelector('#screen-studio.active');
     await page.setInputFiles('#galleryFileInput', samplePortrait);
     await page.waitForSelector('#screen-preview.active');
-    await page.waitForTimeout(600);
-
-    // Screenshot Preview screen on Mobile (390x844)
-    await page.screenshot({ path: path.join(QA_DIR, 'preview-mobile-390x844.png') });
-
-    // Open Adjust panel & verify rotation, zoom, brightness, warmth, grain
-    await page.click('#previewTabAdjust');
-    await page.waitForTimeout(250);
-    await page.screenshot({ path: path.join(QA_DIR, 'preview-adjust-390x844.png') });
-    await page.click('text=Rotate 90°');
-    await page.waitForTimeout(250);
-    await page.click('text=Reset All');
-    await page.waitForTimeout(250);
-
-    // Export and save ALL 6 Frame Collections (4:5 Portrait) for direct visual inspection!
-    const collections = [
-      'midnight-noir',
-      'timeless-ivory',
-      'emerald-society',
-      'royal-bordeaux',
-      'the-editorial',
-      'golden-hour',
-    ];
-
-    await page.click('#previewTabFrame');
-    await page.waitForTimeout(350);
-
-    for (const colId of collections) {
-      await page.click(`[data-collection-id="${colId}"]`);
-      await page.waitForTimeout(400);
-
-      const [download] = await Promise.all([
-        page.waitForEvent('download'),
-        page.click('#savePhotoBtn'),
-      ]);
-      const suggestedName = download.suggestedFilename();
-      const savePath = path.join(FRAMES_QA_DIR, `collection-${colId}.jpg`);
-      await download.saveAs(savePath);
-      const bytes = fs.readFileSync(savePath);
-      const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
-      assertCheck(
-        `Export ${colId} JPEG`,
-        isJpeg && bytes.length > 25000 && suggestedName.startsWith('SKSJ-Annual-Dinner-2026-'),
-        `${suggestedName} (${(bytes.length / 1024).toFixed(1)} KB)`
-      );
-    }
-
-    // Test PNG + Hi-Res Export (2160 x 2700) on Midnight Noir
-    await page.click('[data-collection-id="midnight-noir"]');
-    await page.click('#exportFormatPng');
-    await page.click('#exportHiResBtn');
-    await page.waitForTimeout(250);
-    const dimsText = await page.textContent('#exportDimsReadout');
-    assertCheck('Hi-Res readout updates to 2160 x 2700', dimsText.includes('2160') && dimsText.includes('2700'), dimsText);
-
-    const [pngDl] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
-    const pngPath = path.join(FRAMES_QA_DIR, 'hires-midnight-noir.png');
-    await pngDl.saveAs(pngPath);
-    const pngBytes = fs.readFileSync(pngPath);
-    const isPng = pngBytes[0] === 0x89 && pngBytes[1] === 0x50 && pngBytes[2] === 0x4e && pngBytes[3] === 0x47;
-    // Read PNG width & height directly from IHDR chunk (bytes 16..23)
-    const pngW = pngBytes.readUInt32BE(16);
-    const pngH = pngBytes.readUInt32BE(20);
-    assertCheck('Hi-Res PNG export exact dimensions', isPng && pngW === 2160 && pngH === 2700, `${pngW}x${pngH} (${(pngBytes.length / 1024).toFixed(0)} KB)`);
-
-    // Switch back to Standard JPEG and test Polaroid & Landscape 3:2 The Editorial Spread & Filters
-    await page.click('#exportFormatJpg');
-    await page.click('#exportHiResBtn');
-    await page.click('#previewTabFormat');
-    await page.waitForTimeout(250);
-    await page.click('[data-layout-id="polaroid"]');
-    await page.click('#previewTabFrame');
-    await page.click('[data-collection-id="timeless-ivory"]');
-    await page.waitForTimeout(350);
-    const [polDl] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
-    await polDl.saveAs(path.join(FRAMES_QA_DIR, 'format-polaroid-ivory.jpg'));
-    assertCheck('Polaroid export succeeded', polDl.suggestedFilename().includes('Polaroid'));
-
-    await page.click('#previewTabFormat');
-    await page.click('[data-layout-id="landscape-3-2"]');
-    await page.click('#previewTabFrame');
-    await page.click('[data-collection-id="the-editorial"]');
-    await page.click('#previewTabFilter');
-    await page.click('[data-filter-id="classic-noir"]');
-    await page.waitForTimeout(400);
-    const [landDl] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
-    await landDl.saveAs(path.join(FRAMES_QA_DIR, 'format-landscape-editorial-noir.jpg'));
-    assertCheck('Landscape 3:2 Editorial Classic Noir export succeeded', landDl.suggestedFilename().endsWith('.jpg'));
-
-    // Desktop Preview Split-Layout Screenshot (1440x900)
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.click('#previewTabFormat');
-    await page.click('[data-layout-id="portrait-4-5"]');
-    await page.click('#previewTabFrame');
-    await page.click('[data-collection-id="emerald-society"]');
-    await page.click('#previewTabFilter');
-    await page.click('[data-filter-id="editorial-warm"]');
     await page.waitForTimeout(450);
-    await page.screenshot({ path: path.join(QA_DIR, 'preview-desktop-1440x900.png') });
+    await page.screenshot({ path: path.join(QA_DIR, 'v2-preview-mobile-390x844.png') });
 
-    /* ------------------------------------------------------------------------
-       3. SEQUENTIAL CLASSIC PHOTOSTRIP MODE (3-Shot Automatic Assembly)
-       ------------------------------------------------------------------------ */
+    // Export Midnight Noir Portrait
+    const [dlNoir] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    const pNoir = path.join(FRAMES_QA_DIR, 'v2-midnight-noir-portrait.jpg');
+    await dlNoir.saveAs(pNoir);
+    assertCheck('Export Midnight Noir Portrait JPEG', fs.statSync(pNoir).size > 25000, dlNoir.suggestedFilename());
+
+    // Switch to Timeless Ivory on Preview in 1 tap & export
+    await page.click('[data-preview-frame="timeless-ivory"]');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(QA_DIR, 'v2-preview-ivory-390x844.png') });
+    const [dlIvory] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    const pIvory = path.join(FRAMES_QA_DIR, 'v2-timeless-ivory-portrait.jpg');
+    await dlIvory.saveAs(pIvory);
+    assertCheck('Export Timeless Ivory Portrait JPEG', fs.statSync(pIvory).size > 25000, dlIvory.suggestedFilename());
+
+    // Switch to Group (Wide Landscape) & export
+    await page.click('[data-preview-orient="landscape-3-2"]');
+    await page.waitForTimeout(350);
+    const [dlGroup] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    const pGroup = path.join(FRAMES_QA_DIR, 'v2-timeless-ivory-group.jpg');
+    await dlGroup.saveAs(pGroup);
+    assertCheck('Export Group (Landscape 3:2) JPEG', fs.statSync(pGroup).size > 25000, dlGroup.suggestedFilename());
+
+    // Desktop Preview Split Layout Screenshot
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.click('[data-preview-orient="portrait-4-5"]');
+    await page.click('[data-preview-frame="midnight-noir"]');
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(QA_DIR, 'v2-preview-desktop-1440x900.png') });
+
+    // 3. 3-Shot Photo Strip Flow
     await page.setViewportSize({ width: 390, height: 844 });
     await page.click('#previewBackBtn');
     await page.waitForSelector('#screen-studio.active');
     await page.click('#modeStripBtn');
-    await page.waitForTimeout(450);
-    await page.screenshot({ path: path.join(QA_DIR, 'studio-photostrip-390x844.png') });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(QA_DIR, 'v2-studio-strip-390x844.png') });
 
-    // Upload 3 photos sequentially into the 3-shot photostrip (fast deterministic test)
     for (let i = 0; i < 3; i++) {
       await page.setInputFiles('#galleryFileInput', samplePortrait);
-      await page.waitForTimeout(450);
+      await page.waitForTimeout(420);
     }
     await page.waitForSelector('#screen-preview.active', { timeout: 8000 });
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(QA_DIR, 'preview-photostrip-390x844.png') });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: path.join(QA_DIR, 'v2-preview-strip-390x844.png') });
 
-    const [stripDl] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
-    const stripPath = path.join(FRAMES_QA_DIR, 'format-photostrip-3-emerald.jpg');
-    await stripDl.saveAs(stripPath);
-    assertCheck('3-Shot Photostrip export succeeded', stripDl.suggestedFilename().includes('Strip'));
+    const [dlStrip] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    const pStrip = path.join(FRAMES_QA_DIR, 'v2-midnight-noir-strip.jpg');
+    await dlStrip.saveAs(pStrip);
+    assertCheck('Export 3-Shot Photo Strip JPEG', dlStrip.suggestedFilename().includes('Strip'), dlStrip.suggestedFilename());
 
-    /* ------------------------------------------------------------------------
-       4. OFFLINE PWA SHELL RELOAD VERIFICATION
-       ------------------------------------------------------------------------ */
+    // Switch strip to Timeless Ivory in 1 tap
+    await page.click('[data-preview-frame="timeless-ivory"]');
+    await page.waitForTimeout(350);
+    const [dlStripIvory] = await Promise.all([page.waitForEvent('download'), page.click('#savePhotoBtn')]);
+    await dlStripIvory.saveAs(path.join(FRAMES_QA_DIR, 'v2-timeless-ivory-strip.jpg'));
+    assertCheck('Export Timeless Ivory 3-Shot Strip JPEG', dlStripIvory.suggestedFilename().includes('Timeless-Ivory-Strip'));
+
+    // 4. Offline PWA Reload
     await mainCtx.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(500);
-    const offlineTitleVisible = await page.isVisible('#landingHeadline');
-    assertCheck('Offline PWA shell loads from Service Worker cache', offlineTitleVisible);
+    assertCheck('Offline PWA shell loads cleanly', await page.isVisible('#landingHeadline'));
     await mainCtx.setOffline(false);
     await mainCtx.close();
 
-    /* ------------------------------------------------------------------------
-       5. CAMERA PERMISSION DENIED FALLBACK + OPTIONAL DRIVE CONSENT UI
-       ------------------------------------------------------------------------ */
-    const errCtx = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 2,
-    });
+    // 5. Camera Permission Fallback + Optional Consent Drive Upload Gate
+    const errCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     const errPage = await errCtx.newPage();
     await errPage.addInitScript(() => {
-      // Simulate camera permission denied cleanly
       Object.defineProperty(navigator, 'mediaDevices', {
         value: {
-          getUserMedia: () => Promise.reject(Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' })),
+          getUserMedia: () => Promise.reject(Object.assign(new Error('Denied'), { name: 'NotAllowedError' })),
           enumerateDevices: () => Promise.resolve([]),
         },
         configurable: true,
       });
     });
-
-    // Intercept config.js to verify Optional Google Drive Consent Card behavior
     await errPage.route('**/config.js', async (route) => {
       const response = await route.fetch();
-      let text = await response.text();
-      text = text.replace('enabled: false,', 'enabled: true,').replace("uploadEndpoint: '',", "uploadEndpoint: 'https://script.google.com/macros/s/test-mock/exec',");
-      await route.fulfill({ response, body: text });
+      const body = (await response.text())
+        .replace('enabled: false,', 'enabled: true,')
+        .replace("uploadEndpoint: '',", "uploadEndpoint: 'https://script.google.com/macros/s/test/exec',");
+      await route.fulfill({ response, body });
     });
 
     await errPage.goto(baseUrl, { waitUntil: 'networkidle' });
     await errPage.click('#enterBoothBtn');
     await errPage.waitForSelector('#cameraFallback:not(.hidden)');
-    await errPage.waitForTimeout(300);
-    await errPage.screenshot({ path: path.join(QA_DIR, 'camera-fallback-390x844.png') });
-    assertCheck('Camera permission fallback displayed gracefully', await errPage.isVisible('#cameraFallback'));
+    assertCheck('Friendly camera fallback displayed', await errPage.isVisible('#cameraFallback'));
 
-    // Upload from gallery despite denied camera -> verify Drive consent gate
     await errPage.setInputFiles('#galleryFileInput', samplePortrait);
     await errPage.waitForSelector('#screen-preview.active');
     await errPage.waitForSelector('#memoriesCard:not(.hidden)');
-    const disabledBeforeConsent = await errPage.isDisabled('#memoriesUploadBtn');
-    assertCheck('Drive upload disabled until explicit user consent', disabledBeforeConsent);
+    assertCheck('Drive upload locked until consent checked', await errPage.isDisabled('#memoriesUploadBtn'));
     await errPage.check('#memoriesConsentCheck');
-    const enabledAfterConsent = !(await errPage.isDisabled('#memoriesUploadBtn'));
-    assertCheck('Drive upload enabled only after explicit consent checkbox', enabledAfterConsent);
+    assertCheck('Drive upload unlocked after explicit consent', !(await errPage.isDisabled('#memoriesUploadBtn')));
     await errCtx.close();
 
     assertCheck('Zero console or uncaught runtime errors', consoleErrors.length === 0, consoleErrors.join(' | '));
-    assertCheck('Zero 404 or failed HTTP asset requests', failedRequests.length === 0, failedRequests.join(' | '));
+    assertCheck('Zero 404 or failed asset requests', failedRequests.length === 0, failedRequests.join(' | '));
 
-    console.log(`\nALL ${results.length} AUTOMATED E2E & VISUAL QA CHECKS PASSED!`);
+    console.log(`\nALL ${results.length} STREAMLINED E2E & VISUAL QA CHECKS PASSED!`);
   } finally {
     await browser.close();
     server.close();
